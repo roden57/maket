@@ -2522,6 +2522,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
             <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
           <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
+          <button class="big" id="bStl" style="width:100%"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة ثلاثية الأبعاد (STL بمقياس)</button>
           <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
@@ -3776,6 +3777,19 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <div class="lz-view" id="lzView"></div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><div style="display:flex;gap:6px;align-items:center"><button class="sm" id="lzPrev">◀</button><span id="lzPg" style="font-family:var(--font-mono)"></span><button class="sm" id="lzNext">▶</button></div>
       <button class="sm pri2" id="lzGo">⬇ تنزيل ZIP (SVG لكل لوح + DXF)</button></div>
+  </div>
+  <div id="mStl" style="display:none;font-size:13px;width:min(640px,88vw);max-width:100%">
+    <div class="hint" style="margin-bottom:6px">الماكيت بالملم بالمقياس اللي تختاره، واقف على قاعدة. كل كتلة بأشكالها (فناءات، تراجعات، سقوف). السلايسر (Cura / PrusaSlicer / Bambu) يدمج الكتل المتلاصقة.</div>
+    <div class="fld-grid">
+      <div class="fld-stack">المقياس <select id="stK"><option value="auto">تلقائي (يدخل بالصينية)</option><option value="200">1:200</option><option value="300">1:300</option><option value="500" selected>1:500</option><option value="750">1:750</option><option value="1000">1:1000</option><option value="2000">1:2000</option></select></div>
+      <div class="fld-stack">سماكة القاعدة (ملم، 0 = بدون) <input type="number" id="stBase" value="3" min="0" max="20" step="0.5"></div>
+      <div class="fld-stack">صينية الطابعة X (ملم) <input type="number" id="stBx" value="220" min="50" max="1000" step="5"></div>
+      <div class="fld-stack">صينية الطابعة Y (ملم) <input type="number" id="stBy" value="220" min="50" max="1000" step="5"></div>
+      <div class="fld-stack">أقصى ارتفاع Z (ملم) <input type="number" id="stBz" value="250" min="50" max="1000" step="5"></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"><label class="fm-chk"><input type="checkbox" id="stCtx"> الجيران أيضاً</label><label class="fm-chk"><input type="checkbox" id="stFlat"> الأرضيات والتشجير المسطح</label></div>
+    <div id="stInfo" class="fm-info" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="stZip">⬇ كل كتلة ملف (ZIP، للطباعة بألوان)</button><button class="sm pri2" id="stGo">⬇ تنزيل STL</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -6885,6 +6899,84 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   }
 
   return { slice, pack, svg, dxf, stats, ringArea, bbox };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_STL = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 3D-print export: scene triangles (metres, y up) → millimetres at 1:k, z up, standing on a base plate, as binary STL.
+  // Every mass is its own closed shell; slicers (Cura, PrusaSlicer, Bambu) merge overlapping shells of one file.
+
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+
+  /** box as 12 outward-facing triangles (already in print coords, z up) */
+  function box(x0, y0, z0, x1, y1, z1) {
+    const p = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+    const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+    return f.map(t => t.map(i => p[i].slice()));
+  }
+
+  /**
+   * scene triangles [[x,y,z]×3] (metres, y up, z south) → print triangles in mm (z up, north = +y), the model's
+   * footprint centred on 0,0 and its lowest point on z = base. opts: k, base (plate mm, 0 = none), margin (mm around)
+   * returns {tris, size:{x,y,z} mm, box}
+   */
+  function prepare(tris, opts) {
+    const o = opts || {}, s = 1000 / Math.max(1, num(o.k, 500)), base = Math.max(0, num(o.base, 3)), mg = Math.max(0, num(o.margin, 4));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const T = tris.map(t => t.map(([x, y, z]) => { const p = [x * s, -z * s, y * s]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); return p; }));
+    if (!T.length) return { tris: [], size: { x: 0, y: 0, z: 0 } };
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, dz = base - z0;
+    T.forEach(t => t.forEach(p => { p[0] -= cx; p[1] -= cy; p[2] += dz; }));
+    let out = T;
+    const hx = (x1 - x0) / 2 + mg, hy = (y1 - y0) / 2 + mg;
+    if (base > 0) out = box(-hx, -hy, 0, hx, hy, base + 0.01).concat(T);    // tiny overlap so the masses fuse with the plate
+    const size = base > 0 ? { x: 2 * hx, y: 2 * hy, z: z1 - z0 + base } : { x: x1 - x0, y: y1 - y0, z: z1 - z0 };
+    return { tris: out, size };
+  }
+
+  function normal(t) {
+    const ux = t[1][0] - t[0][0], uy = t[1][1] - t[0][1], uz = t[1][2] - t[0][2], vx = t[2][0] - t[0][0], vy = t[2][1] - t[0][1], vz = t[2][2] - t[0][2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    return [nx / l, ny / l, nz / l];
+  }
+
+  /** binary STL (ArrayBuffer) */
+  function binary(tris, name) {
+    const n = tris.length, buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf);
+    const head = String(name || 'Maket model').replace(/[^\x20-\x7E]/g, '').slice(0, 79);
+    for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+    dv.setUint32(80, n, true);
+    let o = 84;
+    tris.forEach(t => {
+      const nn = normal(t);
+      for (let k = 0; k < 3; k++) { dv.setFloat32(o, nn[k], true); o += 4; }
+      for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) { dv.setFloat32(o, t[v][k], true); o += 4; }
+      dv.setUint16(o, 0, true); o += 2;
+    });
+    return buf;
+  }
+
+  /** signed volume (mm³) — positive for closed, outward-wound shells */
+  function volume(tris) {
+    let v = 0;
+    tris.forEach(([a, b, c]) => { v += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; });
+    return v;
+  }
+
+  /** biggest round scale (from the list) that fits the printer bed: k such that the footprint fits bed (mm) */
+  function fitScale(sizeM, bed, list) {
+    const L = (list || [100, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000]).slice().sort((a, b) => a - b);
+    const need = Math.max(sizeM.x * 1000 / bed.x, sizeM.y * 1000 / bed.y, sizeM.z * 1000 / (bed.z || Infinity));
+    return L.find(k => k >= need) || L[L.length - 1];
+  }
+
+  return { box, prepare, binary, volume, normal, fitScale };
 });
 
 </script>
@@ -12602,7 +12694,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -16454,4 +16546,37 @@ $('lzGo').onclick=async()=>{const pk=lz.pk;if(!pk||!pk.sheets.length)return;try{
   ...Object.keys(by).sort((a,b)=>a-b).map(n=>{const p=by[n][0];return `  ${n}: ${p.name||'-'} — ${p.layers} طبقة`})].join('\r\n'));
  const blob=await zip.generateAsync({type:'blob'}),name=`${base} - laser 1-${k} ${t}mm.zip`;
  try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+
+// ================= 3D PRINT (STL at scale, «طباعة ثلاثية الأبعاد») =================
+// The visible masses (their real triangles, forms and roofs included) in millimetres at 1:k, z up, on a base plate.
+// One STL for the whole model, or a ZIP with one STL per mass (for multi-colour prints). Checks the printer bed and thin parts.
+const stl={};
+function stlIdx(){const ctx=$('stCtx').checked,flat=$('stFlat').checked;return state.blocks.map((b,i)=>i).filter(i=>{const b=state.blocks[i];if(!b||b.hidden||isProp(b))return false;
+ if(b.mat==='context')return ctx;if(isFlat(b))return flat;return true})}
+function stlRun(){const kv=$('stK').value,bed={x:+$('stBx').value||220,y:+$('stBy').value||220,z:+$('stBz').value||250},base=Math.max(0,+$('stBase').value||0);
+ const idx=stlIdx(),tris=[];idx.forEach(i=>blockTris(i).forEach(o=>tris.push(o.t)));
+ if(!tris.length){stl.P=null;$('stInfo').innerHTML=L('ما اكو كتل للطباعة','Nothing to print');$('stGo').disabled=$('stZip').disabled=true;return}
+ const P1=MC3D_STL.prepare(tris,{k:1000,base:0}),sizeM={x:P1.size.x,y:P1.size.y,z:P1.size.z};             // at 1:1000 → mm = metres
+ const k=kv==='auto'?MC3D_STL.fitScale({x:sizeM.x+.02*sizeM.x,y:sizeM.y+.02*sizeM.y,z:sizeM.z},bed):+kv;
+ const P=MC3D_STL.prepare(tris,{k,base,margin:4});stl.P=P;stl.k=k;stl.idx=idx;stl.base=base;
+ const fits=P.size.x<=bed.x&&P.size.y<=bed.y&&P.size.z<=bed.z,sug=MC3D_STL.fitScale(sizeM,bed);
+ const thin=idx.filter(i=>{const b=state.blocks[i];return counts(b)&&Math.min(b.w,b.d)*1000/k<1.2}).map(i=>state.blocks[i].name||('#'+(i+1)));
+ const f=v=>v.toFixed(v<100?1:0);
+ $('stInfo').innerHTML=L(`المقياس <b>1:${k}</b> · الحجم <b>${f(P.size.x)} × ${f(P.size.y)} × ${f(P.size.z)}</b> ملم · ${P.tris.length.toLocaleString()} مثلث`,`Scale 1:${k} · ${f(P.size.x)} × ${f(P.size.y)} × ${f(P.size.z)} mm`)+
+  `<div style="color:${fits?'#15803d':'#b91c1c'}">${fits?L('✓ يدخل بصينية الطابعة','✓ Fits the bed'):L(`⚠ أكبر من صينية الطابعة — جرّب 1:${sug} أو قسّمه`,`⚠ Larger than the bed — try 1:${sug}`)}</div>`+
+  (thin.length?`<div style="color:#b45309">${L(`⚠ كتل رفيعة أقل من 1.2 ملم ممكن ما تنطبع زين: ${thin.slice(0,6).join('، ')}${thin.length>6?'…':''}`,`⚠ Thin parts under 1.2 mm: ${thin.slice(0,6).join(', ')}`)}</div>`:'');
+ $('stGo').disabled=$('stZip').disabled=false}
+$('bStl').onclick=()=>{modal('stl');stlRun()};
+['stK','stBase','stBx','stBy','stBz','stCtx','stFlat'].forEach(id=>$(id).addEventListener('change',stlRun));
+const stlName=()=>String(curName||'model').replace(/[\\/:*?"<>|]/g,'_')+` - 1-${stl.k}`;
+$('stGo').onclick=async()=>{if(!stl.P)return;const buf=MC3D_STL.binary(stl.P.tris,'Maket 1:'+stl.k);
+ try{await DL.save({filename:stlName()+'.stl',data:new Blob([buf],{type:'model/stl'})});flash(L('حُفظ STL ✓ — افتحه بـ Cura أو PrusaSlicer','STL saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('stZip').onclick=async()=>{if(!stl.P)return;try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}catch(e){return flash(L('تعذّر التحميل — تأكد من الإنترنت','Check the internet connection'))}
+ // every part shares the same transform as the whole model, so they line up when loaded together
+ const all=[];stl.idx.forEach(i=>blockTris(i).forEach(o=>all.push({i,t:o.t})));const P=MC3D_STL.prepare(all.map(o=>o.t),{k:stl.k,base:stl.base,margin:4});
+ const off=stl.base>0?12:0,zip=new JSZip(),parts={};all.forEach((o,j)=>{(parts[o.i]=parts[o.i]||[]).push(P.tris[off+j])});
+ if(off)zip.file('00 base plate.stl',MC3D_STL.binary(P.tris.slice(0,12),'base'));
+ Object.keys(parts).forEach((i,n)=>{const b=state.blocks[i],nm=String(b.name||('mass '+(+i+1))).replace(/[\\/:*?"<>|]/g,'_');zip.file(`${String(n+1).padStart(2,'0')} ${nm}.stl`,MC3D_STL.binary(parts[i],'mass '+(+i+1)))});
+ const blob=await zip.generateAsync({type:'blob'});
+ try{await DL.save({filename:stlName()+' parts.zip',data:blob});flash(L('حُفظ ZIP ✓ — حمّل كل الملفات سوة بالسلايسر فيرجعون بمكانهم','ZIP saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
 </script></body></html>

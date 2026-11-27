@@ -167,6 +167,7 @@
             <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
           <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
+          <button class="big" id="bStl" style="width:100%"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة ثلاثية الأبعاد (STL بمقياس)</button>
           <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
@@ -1421,6 +1422,19 @@
     <div class="lz-view" id="lzView"></div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><div style="display:flex;gap:6px;align-items:center"><button class="sm" id="lzPrev">◀</button><span id="lzPg" style="font-family:var(--font-mono)"></span><button class="sm" id="lzNext">▶</button></div>
       <button class="sm pri2" id="lzGo">⬇ تنزيل ZIP (SVG لكل لوح + DXF)</button></div>
+  </div>
+  <div id="mStl" style="display:none;font-size:13px;width:min(640px,88vw);max-width:100%">
+    <div class="hint" style="margin-bottom:6px">الماكيت بالملم بالمقياس اللي تختاره، واقف على قاعدة. كل كتلة بأشكالها (فناءات، تراجعات، سقوف). السلايسر (Cura / PrusaSlicer / Bambu) يدمج الكتل المتلاصقة.</div>
+    <div class="fld-grid">
+      <div class="fld-stack">المقياس <select id="stK"><option value="auto">تلقائي (يدخل بالصينية)</option><option value="200">1:200</option><option value="300">1:300</option><option value="500" selected>1:500</option><option value="750">1:750</option><option value="1000">1:1000</option><option value="2000">1:2000</option></select></div>
+      <div class="fld-stack">سماكة القاعدة (ملم، 0 = بدون) <input type="number" id="stBase" value="3" min="0" max="20" step="0.5"></div>
+      <div class="fld-stack">صينية الطابعة X (ملم) <input type="number" id="stBx" value="220" min="50" max="1000" step="5"></div>
+      <div class="fld-stack">صينية الطابعة Y (ملم) <input type="number" id="stBy" value="220" min="50" max="1000" step="5"></div>
+      <div class="fld-stack">أقصى ارتفاع Z (ملم) <input type="number" id="stBz" value="250" min="50" max="1000" step="5"></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"><label class="fm-chk"><input type="checkbox" id="stCtx"> الجيران أيضاً</label><label class="fm-chk"><input type="checkbox" id="stFlat"> الأرضيات والتشجير المسطح</label></div>
+    <div id="stInfo" class="fm-info" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="stZip">⬇ كل كتلة ملف (ZIP، للطباعة بألوان)</button><button class="sm pri2" id="stGo">⬇ تنزيل STL</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

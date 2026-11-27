@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4460,3 +4460,36 @@ $('lzGo').onclick=async()=>{const pk=lz.pk;if(!pk||!pk.sheets.length)return;try{
   ...Object.keys(by).sort((a,b)=>a-b).map(n=>{const p=by[n][0];return `  ${n}: ${p.name||'-'} — ${p.layers} طبقة`})].join('\r\n'));
  const blob=await zip.generateAsync({type:'blob'}),name=`${base} - laser 1-${k} ${t}mm.zip`;
  try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+
+// ================= 3D PRINT (STL at scale, «طباعة ثلاثية الأبعاد») =================
+// The visible masses (their real triangles, forms and roofs included) in millimetres at 1:k, z up, on a base plate.
+// One STL for the whole model, or a ZIP with one STL per mass (for multi-colour prints). Checks the printer bed and thin parts.
+const stl={};
+function stlIdx(){const ctx=$('stCtx').checked,flat=$('stFlat').checked;return state.blocks.map((b,i)=>i).filter(i=>{const b=state.blocks[i];if(!b||b.hidden||isProp(b))return false;
+ if(b.mat==='context')return ctx;if(isFlat(b))return flat;return true})}
+function stlRun(){const kv=$('stK').value,bed={x:+$('stBx').value||220,y:+$('stBy').value||220,z:+$('stBz').value||250},base=Math.max(0,+$('stBase').value||0);
+ const idx=stlIdx(),tris=[];idx.forEach(i=>blockTris(i).forEach(o=>tris.push(o.t)));
+ if(!tris.length){stl.P=null;$('stInfo').innerHTML=L('ما اكو كتل للطباعة','Nothing to print');$('stGo').disabled=$('stZip').disabled=true;return}
+ const P1=MC3D_STL.prepare(tris,{k:1000,base:0}),sizeM={x:P1.size.x,y:P1.size.y,z:P1.size.z};             // at 1:1000 → mm = metres
+ const k=kv==='auto'?MC3D_STL.fitScale({x:sizeM.x+.02*sizeM.x,y:sizeM.y+.02*sizeM.y,z:sizeM.z},bed):+kv;
+ const P=MC3D_STL.prepare(tris,{k,base,margin:4});stl.P=P;stl.k=k;stl.idx=idx;stl.base=base;
+ const fits=P.size.x<=bed.x&&P.size.y<=bed.y&&P.size.z<=bed.z,sug=MC3D_STL.fitScale(sizeM,bed);
+ const thin=idx.filter(i=>{const b=state.blocks[i];return counts(b)&&Math.min(b.w,b.d)*1000/k<1.2}).map(i=>state.blocks[i].name||('#'+(i+1)));
+ const f=v=>v.toFixed(v<100?1:0);
+ $('stInfo').innerHTML=L(`المقياس <b>1:${k}</b> · الحجم <b>${f(P.size.x)} × ${f(P.size.y)} × ${f(P.size.z)}</b> ملم · ${P.tris.length.toLocaleString()} مثلث`,`Scale 1:${k} · ${f(P.size.x)} × ${f(P.size.y)} × ${f(P.size.z)} mm`)+
+  `<div style="color:${fits?'#15803d':'#b91c1c'}">${fits?L('✓ يدخل بصينية الطابعة','✓ Fits the bed'):L(`⚠ أكبر من صينية الطابعة — جرّب 1:${sug} أو قسّمه`,`⚠ Larger than the bed — try 1:${sug}`)}</div>`+
+  (thin.length?`<div style="color:#b45309">${L(`⚠ كتل رفيعة أقل من 1.2 ملم ممكن ما تنطبع زين: ${thin.slice(0,6).join('، ')}${thin.length>6?'…':''}`,`⚠ Thin parts under 1.2 mm: ${thin.slice(0,6).join(', ')}`)}</div>`:'');
+ $('stGo').disabled=$('stZip').disabled=false}
+$('bStl').onclick=()=>{modal('stl');stlRun()};
+['stK','stBase','stBx','stBy','stBz','stCtx','stFlat'].forEach(id=>$(id).addEventListener('change',stlRun));
+const stlName=()=>String(curName||'model').replace(/[\\/:*?"<>|]/g,'_')+` - 1-${stl.k}`;
+$('stGo').onclick=async()=>{if(!stl.P)return;const buf=MC3D_STL.binary(stl.P.tris,'Maket 1:'+stl.k);
+ try{await DL.save({filename:stlName()+'.stl',data:new Blob([buf],{type:'model/stl'})});flash(L('حُفظ STL ✓ — افتحه بـ Cura أو PrusaSlicer','STL saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('stZip').onclick=async()=>{if(!stl.P)return;try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}catch(e){return flash(L('تعذّر التحميل — تأكد من الإنترنت','Check the internet connection'))}
+ // every part shares the same transform as the whole model, so they line up when loaded together
+ const all=[];stl.idx.forEach(i=>blockTris(i).forEach(o=>all.push({i,t:o.t})));const P=MC3D_STL.prepare(all.map(o=>o.t),{k:stl.k,base:stl.base,margin:4});
+ const off=stl.base>0?12:0,zip=new JSZip(),parts={};all.forEach((o,j)=>{(parts[o.i]=parts[o.i]||[]).push(P.tris[off+j])});
+ if(off)zip.file('00 base plate.stl',MC3D_STL.binary(P.tris.slice(0,12),'base'));
+ Object.keys(parts).forEach((i,n)=>{const b=state.blocks[i],nm=String(b.name||('mass '+(+i+1))).replace(/[\\/:*?"<>|]/g,'_');zip.file(`${String(n+1).padStart(2,'0')} ${nm}.stl`,MC3D_STL.binary(parts[i],'mass '+(+i+1)))});
+ const blob=await zip.generateAsync({type:'blob'});
+ try{await DL.save({filename:stlName()+' parts.zip',data:blob});flash(L('حُفظ ZIP ✓ — حمّل كل الملفات سوة بالسلايسر فيرجعون بمكانهم','ZIP saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
