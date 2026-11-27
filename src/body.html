@@ -1204,6 +1204,7 @@
   <button class="rail-btn" id="qShot" title="حفظ لقطة"><svg class="ic"><use href="#i-camera"/></svg><span>لقطة</span></button>
   <button class="rail-btn" id="tCmp" title="مقارنة التصاميم: تقسيم الشاشة وفتح أكثر من تصميم جنب بعض"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg><span>مقارنة</span></button>
   <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
+  <button class="rail-btn" id="tCritic" title="ناقد التصميم: ملاحظات مناخ، إضاءة، كتلة، برنامج، وأنظمة + نقد من Gemini"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ناقد</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -1435,6 +1436,16 @@
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"><label class="fm-chk"><input type="checkbox" id="stCtx"> الجيران أيضاً</label><label class="fm-chk"><input type="checkbox" id="stFlat"> الأرضيات والتشجير المسطح</label></div>
     <div id="stInfo" class="fm-info" style="margin-top:8px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="stZip">⬇ كل كتلة ملف (ZIP، للطباعة بألوان)</button><button class="sm pri2" id="stGo">⬇ تنزيل STL</button></div>
+  </div>
+  <div id="mCritic" style="display:none;font-size:13px;width:min(820px,88vw);max-width:100%">
+    <div class="cr-top" id="crScore"></div>
+    <div class="cr-list" id="crList"></div>
+    <div class="cr-ai">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🤖 نقد مفصّل من Gemini</b><span class="hint">يقرا الأرقام وصورة الزاوية الحالية ويكتبلك مثل أستاذ بلجنة التحكيم، وبعدها تكدر تسأله. (تقريباً سنت أو أقل لكل سؤال)</span><button class="sm pri2" id="crAi">اسأل Gemini</button></div>
+      <div id="crKeyRow" class="ai-key" style="display:none;margin-top:6px"><span>🔑 مفتاح Gemini:</span><input type="password" id="crKey" autocomplete="off" placeholder="نفس مفتاح الرندر — من aistudio.google.com/apikey" style="flex:1;min-width:180px"><button class="sm" id="crKeySave">احفظ بجهازي</button></div>
+      <div id="crChat" class="cr-chat"></div>
+      <div id="crAskRow" style="display:none;gap:6px;margin-top:6px"><input type="text" id="crQ" placeholder="اسأل: شلون أحسّن المدخل؟ وين أحط الكافتيريا؟…" style="flex:1"><button class="sm pri2" id="crSend">إرسال</button></div>
+    </div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

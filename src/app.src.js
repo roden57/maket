@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4493,3 +4493,48 @@ $('stZip').onclick=async()=>{if(!stl.P)return;try{await loadScript('https://cdnj
  Object.keys(parts).forEach((i,n)=>{const b=state.blocks[i],nm=String(b.name||('mass '+(+i+1))).replace(/[\\/:*?"<>|]/g,'_');zip.file(`${String(n+1).padStart(2,'0')} ${nm}.stl`,MC3D_STL.binary(parts[i],'mass '+(+i+1)))});
  const blob=await zip.generateAsync({type:'blob'});
  try{await DL.save({filename:stlName()+' parts.zip',data:blob});flash(L('حُفظ ZIP ✓ — حمّل كل الملفات سوة بالسلايسر فيرجعون بمكانهم','ZIP saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+
+// ================= DESIGN CRITIC («ناقد»: offline rules + Gemini jury) =================
+// critic-logic.js reviews a summary of the design with climate / daylight / massing / program / code rules (no internet).
+// «اسأل Gemini» sends the same summary + the findings + a view image to a Gemini text model (the student's own key,
+// shared with the AI render) for a jury-style critique, then answers follow-up questions.
+const cr={res:null,sum:null,hist:[],busy:false,img:null};
+function crOrient(R){let best=0,a=0;R.forEach((p,i)=>{const q=R[(i+1)%R.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L>best){best=L;a=Math.atan2(q[1]-p[1],q[0]-p[0])}});
+ const c=Math.cos(a),s=Math.sin(a);let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;R.forEach(([x,z])=>{const u=x*c+z*s,v=-x*s+z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)});
+ return {w:u1-u0,d:v1-v0,rot:a*180/Math.PI}}
+function crSummary(){const masses=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||!counts(b))return;const rings=footprint(b);if(!rings||!rings[0])return;const o=crOrient(rings[0]);
+  let court=null;if(hasForm(b)&&b.form&&b.form.court)court={w:+b.form.court.w,d:+b.form.court.d};else if(b.shape==='court'){const [w,d]=loc(b),t=courtT(b);court={w:w-2*t,d:d-2*t}}else if(b.shape==='ring'){const [w,d]=loc(b);court={w:w*.6,d:d*.6}}
+  masses.push({i,name:b.name||('#'+(i+1)),fn:b.fn||'',mat:b.mat,w:o.w,d:o.d,rot:o.rot,f:Math.max(1,+b.f||1),h:bh(b),area:areaOf(b),gfa:gfaOf(b),court,ring:rings[0]})});
+ let program=[];try{const P=(typeof spEnsure==='function'&&spEnsure())||state.spatialProgram||[];program=P.map(p=>{const fn=p.fn||p.id;return {fn,name:p.name||fnName(fn),target:+p.targetArea||0,built:state.blocks.filter(b=>!b.hidden&&counts(b)&&b.fn===fn).reduce((s,b)=>s+gfaOf(b),0)}}).filter(p=>p.target>0)}catch(e){}
+ let code=null;try{if(window.MC3D_CODE)code=MC3D_CODE.computeCodeChecks({blocks:state.blocks,fh:state.fh,opts:state.codeCfg,area:areaOf,gfa:gfaOf,counts:b=>!b.hidden&&counts(b)})}catch(e){}
+ return {site:{w:state.site.w,d:state.site.d,north:state.site.north||0,wind:state.site.wind,city:state.site.city},fh:state.fh,masses,program,code:code&&{parking:{ok:code.parking&&code.parking.ok},escape:{ok:code.escape&&code.escape.ok},lifts:{ok:code.lifts&&code.lifts.ok,required:code.lifts&&code.lifts.required},stairs:{ok:code.stairs&&code.stairs.ok}}}}
+function crRender(){const R=cr.res;if(!R)return;const col=R.score>=80?'#15803d':R.score>=60?'#b45309':'#b91c1c',st=R.stats||{};
+ $('crScore').innerHTML=`<div class="cr-ring" style="--c:${col};--p:${R.score}"><b>${R.score}</b><span>/100</span></div><div class="hint">${L(`التغطية ${Math.round((st.coverage||0)*100)}% · FAR ${(st.far||0).toFixed(2)} · ${Math.round(st.gfa||0).toLocaleString()} م² · ${st.masses||0} كتلة`,'')}<br>${L('الدرجة تقريبية من قواعد عامة — مو بديل عن الأستاذ 🙂','Rough score from general rules')}</div>`;
+ const ic={bad:'⛔',warn:'⚠️',good:'✅'};
+ $('crList').innerHTML=R.findings.map((f,k)=>`<div class="cr-f cr-${f.lvl}"${f.bi>=0?` data-bi="${f.bi}" title="${L('اضغط حتى تحدد الكتلة','Click to select the mass')}"`:''}><div class="cr-t">${ic[f.lvl]} ${crEsc(f.title)} <span class="cr-cat">${crEsc(R.CAT[f.cat]||'')}</span></div>${f.detail?`<div>${crEsc(f.detail)}</div>`:''}${f.fix?`<div class="cr-fix">💡 ${crEsc(f.fix)}</div>`:''}</div>`).join('');
+ $('crList').querySelectorAll('[data-bi]').forEach(el=>el.onclick=()=>{const i=+el.dataset.bi;if(!state.blocks[i])return;$('modal').style.display='none';if(typeof setTool==='function')setTool('select');selSet=new Set([i]);sel=i;refresh();flash('«'+(state.blocks[i].name||'')+'» '+L('محددة','selected'))})}
+function crEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function crOpen(){if(cmp.on)closeSplit();cr.sum=crSummary();cr.res=MC3D_CRITIC.review(cr.sum);cr.hist=[];cr.img=null;modal('critic');crRender();$('crChat').innerHTML='';$('crAskRow').style.display='none';crKeyUI()}
+function crKeyUI(){const k=aiKeyGet();$('crKeyRow').style.display=k?'none':'flex';$('crAi').disabled=!k||cr.busy}
+$('tCritic').onclick=crOpen;
+$('crKeySave').onclick=()=>{const v=$('crKey').value.trim();if(v.length<20)return flash(L('المفتاح قصير — انسخه كامل','Key looks too short'));try{localStorage.setItem(AIK,v)}catch(e){}$('crKey').value='';crKeyUI();flash(L('✓ انحفظ المفتاح بهذا الجهاز بس','✓ Key saved on this device only'))};
+async function crModel(key){let m='';try{m=localStorage.getItem('mc3d_gemini_textmodel')||''}catch(e){}if(m)return m;
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();m=MC3D_CRITIC.pickTextModel(j.models||[])||''}catch(e){}
+ m=m||'gemini-2.5-flash';try{localStorage.setItem('mc3d_gemini_textmodel',m)}catch(e){}return m}
+function crBubble(role,html){const d=document.createElement('div');d.className='cr-msg cr-'+role;d.innerHTML=html;$('crChat').appendChild(d);d.scrollIntoView({block:'nearest'});return d}
+async function crAsk(q){const key=aiKeyGet();if(!key||cr.busy)return crKeyUI();cr.busy=true;$('crAi').disabled=$('crSend').disabled=true;
+ if(q)crBubble('user',crEsc(q));const wait=crBubble('model','<span class="hint">'+L('⏳ Gemini يقرا التصميم…','⏳ Gemini is reading…')+'</span>');
+ try{if(!cr.img){const g=await grab();cr.img=g&&g.data}
+  const model=await crModel(key),hist=cr.first?[{role:'model',text:cr.first}].concat(cr.hist,[{role:'user',text:q}]):[];
+  const body=MC3D_CRITIC.buildRequest(cr.sum,cr.res.findings,cr.img,hist);
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+  let j=null;try{j=await res.json()}catch(e){}
+  if(!res.ok){if(res.status===404)try{localStorage.removeItem('mc3d_gemini_textmodel')}catch(e){}const er=j&&j.error||{};throw Object.assign(new Error(er.message||res.statusText),{status:res.status,code:er.status})}
+  const t=MC3D_CRITIC.parseText(j);wait.innerHTML=MC3D_CRITIC.md(t);
+  if(!cr.first)cr.first=t;else{if(q)cr.hist.push({role:'user',text:q});cr.hist.push({role:'model',text:t})}
+  $('crAskRow').style.display='flex'}
+ catch(e){wait.innerHTML='<span style="color:#b91c1c">'+crEsc(window.MC3D_AIRENDER?MC3D_AIRENDER.errorText(e.status||0,e.code,e.message):e.message)+'</span>'}
+ finally{cr.busy=false;crKeyUI();$('crSend').disabled=false}}
+$('crAi').onclick=()=>{cr.first=null;cr.hist=[];$('crChat').innerHTML='';crAsk('')};
+$('crSend').onclick=()=>{const q=$('crQ').value.trim();if(!q)return;$('crQ').value='';crAsk(q)};
+$('crQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('crSend').click()}});
