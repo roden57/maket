@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4397,3 +4397,35 @@ function nightSet(on){nightOn=on;nightBuild();nightSync();
 $('bNight').onclick=()=>nightSet(!nightOn);
 $('nightR').oninput=e=>{nightRatio=+e.target.value;$('nightRL').textContent=Math.round(nightRatio*100)+'%';clearTimeout(nightSet.t);nightSet.t=setTimeout(nightBuild,60)};
 $('nightSeedB').onclick=()=>{nightSeed=(nightSeed%997)+1;nightBuild()};
+
+// ================= AR ON THE PHONE («واقع معزز»: model-viewer) =================
+// Builds a GLB of the visible model at the chosen scale (centred, standing on y = 0) and shows it in <model-viewer>:
+// on a phone its AR button puts the model on the table / the floor (WebXR on Android, Quick Look on iPhone).
+// From a computer: publish a review link with &ar=1 and scan the QR code — the phone opens straight into AR.
+const arS={k:500,url:null,box:null,link:''};
+const MV_SRC='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer-umd.min.js',QR_SRC='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+async function arGLB(k){await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
+ const sc=new THREE.Scene(),root=new THREE.Group(),cl=bg.clone(true),rm=[];cl.traverse(o=>{if((o.isMesh&&o.material&&o.material.visible===false)||o.isLine||o.isLineSegments||o.isSprite||(o.visible===false&&o!==cl))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));
+ cl.traverse(o=>{if(o.isMesh){const c=o.material.color?o.material.color.clone():new THREE.Color('#cccccc'),hsl={};c.getHSL(hsl);if(hsl.l>.86)c.setHSL(.09,.12,.84);// white masses read on a phone: warm card colour
+   o.material=new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0})}});
+ root.add(cl);if(plinth.visible){const p=plinth.clone();p.material=new THREE.MeshStandardMaterial({color:'#8d969f',roughness:.95});root.add(p)}root.updateMatrixWorld(true);
+ const bb=new THREE.Box3().setFromObject(root);if(bb.isEmpty())return null;const box={x0:bb.min.x,x1:bb.max.x,y0:bb.min.y,y1:bb.max.y,z0:bb.min.z,z1:bb.max.z},off=MC3D_AR.centreOffset(box);
+ root.position.set(off.x,off.y,off.z);const sg=new THREE.Group();sg.scale.setScalar(1/Math.max(1,k));sg.add(root);sc.add(sg);
+ const glb=await new Promise((res,rej)=>{try{new THREE.GLTFExporter().parse(sc,res,{binary:true,onlyVisible:true})}catch(er){rej(er)}});return {glb,box}}
+async function arBuild(){$('arInfo').textContent=L('جاري تجهيز الموديل…','Preparing model…');
+ try{await loadScript(MV_SRC);const r=await arGLB(arS.k);if(!r)return $('arInfo').textContent=L('ما اكو كتل ظاهرة','No visible masses');
+  if(arS.url)URL.revokeObjectURL(arS.url);arS.url=URL.createObjectURL(new Blob([r.glb],{type:'model/gltf-binary'}));arS.box=r.box;
+  const mv=$('arMV');mv.setAttribute('src',arS.url);mv.setAttribute('ios-src','');
+  $('arInfo').textContent=L('حجم الموديل بالـ AR: ','Model size in AR: ')+MC3D_AR.sizeAt(r.box,arS.k).text+' · '+(r.glb.byteLength/1024|0)+' KB'}
+ catch(e){console.error(e);$('arInfo').textContent=L('تعذّر تحميل عارض AR — تأكد من الإنترنت','Could not load the AR viewer — check the internet')}}
+function arOpen(){if(cmp.on)closeSplit();modal('ar');$('arScale').innerHTML=MC3D_AR.SCALES.map(s=>`<option value="${s.k}"${s.k===arS.k?' selected':''}>${s.n}</option>`).join('');
+ const phone=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);$('arPhoneHint').style.display=phone?'':'none';$('arDeskHint').style.display=phone||REV?'none':'';arBuild()}
+$('bAr').onclick=arOpen;
+$('arScale').onchange=e=>{arS.k=+e.target.value;arBuild()};
+$('arLinkB').onclick=async()=>{if(!SBK||!SBU)return sbLogin(()=>$('arLinkB').click());const id=revIdFor(curName);$('arLinkB').disabled=true;
+ try{await sbRpc('review_put',sbA({i:id,n:curName,s:Object.assign(clone(state),{notes:[]})}));arS.link=MC3D_AR.link(SB.pub,id);
+  await loadScript(QR_SRC);const q=qrcode(0,'M');q.addData(arS.link);q.make();$('arQR').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
+  $('arLinkT').value=arS.link;$('arLinkBox').style.display='';flash(L('✓ انشر الرابط — صوّر الـ QR بالموبايل','✓ Link published — scan the QR with your phone'))}
+ catch(e){flash(L('تعذّر نشر الرابط — تأكد من الإنترنت','Could not publish the link'))}finally{$('arLinkB').disabled=false}};
+$('arCopy').onclick=()=>{try{navigator.clipboard.writeText(arS.link);flash(L('انتسخ الرابط ✓','Link copied ✓'))}catch(e){}};
+if(REV&&window.MC3D_AR&&MC3D_AR.wants(location.search))setTimeout(arOpen,900);

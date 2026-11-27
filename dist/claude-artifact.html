@@ -2341,6 +2341,12 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .ai-ph{flex:1;display:flex;align-items:center;justify-content:center;color:#94a3b8}
 .ai-pair #aiAfterBox.has .ai-ph{display:none}
 @media (max-width:640px){.ai-pair{grid-template-columns:1fr}}
+/* AR */
+.ar-mv{display:block;width:100%;height:min(52vh,420px);margin-top:8px;background:#eef1f4;border:1px solid var(--line);border-radius:6px;--poster-color:transparent}
+.ar-btn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%)}
+.ar-desk{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#f8fafc}
+.ar-qr{width:180px;height:180px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
+.ar-qr svg{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -2617,6 +2623,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           <button class="big" id="bAi" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>رندر واقعي بالذكاء الاصطناعي (Gemini)</button>
           <button class="big" id="bNight" style="width:100%"><i><svg class="ic"><use href="#i-sun"/></svg></i>🌙 منظر ليلي (شبابيك مضوية)</button>
           <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
+          <button class="big" id="bAr" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 واقع معزز (AR) على الموبايل</button>
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
         </div>
@@ -3738,6 +3745,19 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <div class="hint" style="margin-top:4px">كل توليد يكلف تقريباً 4–15 سنت من رصيد Google حسب الموديل. الرندر يحافظ على الكتل والطوابق قدر الإمكان، بس الذكاء الاصطناعي ممكن يغيّر تفاصيل صغيرة.</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span id="aiMsg" class="hint" style="flex:1"></span>
       <button class="sm" id="aiStop" style="display:none">إلغاء</button><button class="sm" id="aiSave">💾 حفظ الصورة</button><button class="sm" id="aiSheet">➕ أضف للوحة</button><button class="sm pri2" id="aiGo">🪄 ولّد الرندر</button></div>
+  </div>
+  <div id="mAr" style="display:none;font-size:13px;width:min(760px,88vw);max-width:100%">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>المقياس</span><select id="arScale"></select><span class="hint" id="arInfo"></span></div>
+    <model-viewer id="arMV" class="ar-mv" camera-controls auto-rotate shadow-intensity="1" shadow-softness="0.6" exposure="0.8" environment-image="neutral" camera-orbit="35deg 62deg auto" ar ar-modes="webxr quick-look scene-viewer" ar-scale="fixed" ar-placement="floor" alt="ماكيت ثلاثي الأبعاد">
+      <button slot="ar-button" class="sm pri2 ar-btn">📱 شوفه بمكانك (AR)</button>
+    </model-viewer>
+    <div class="hint" id="arPhoneHint" style="display:none">اضغط «شوفه بمكانك»، وجّه الكاميرا على الطاولة أو الأرض وحرّك الموبايل شوية، بعدين المس حتى تحط الماكيت. تكدر تدوّره بإصبعين.</div>
+    <div id="arDeskHint" class="ar-desk">
+      <div>الـ AR يشتغل على الموبايل. انشر رابط للتصميم الحالي وصوّر الـ QR بكاميرة الموبايل — ينفتح مباشرة بالواقع المعزز (أندرويد بـ Chrome، آيفون بـ Safari).</div>
+      <button class="sm pri2" id="arLinkB" style="margin-top:6px">🔗 انشر رابط AR وطلّع QR</button>
+      <div id="arLinkBox" style="display:none;margin-top:8px"><div class="ar-qr" id="arQR"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="arLinkT" readonly style="flex:1;direction:ltr"><button class="sm" id="arCopy">نسخ</button></div>
+      <div class="hint">نفس رابط المراجعة للتصميم مع AR. إذا عدّلت التصميم، انشر مرة ثانية ويبقى نفس الرابط.</div></div>
+    </div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -6680,6 +6700,49 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   }
 
   return { walls, windows, pools };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_AR = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // AR on the phone: scale presets, the phone link (a published review link + &ar=1 opens the AR viewer straight
+  // away), and the size text shown before placing the model. The GLB itself is built in the app (three.js exporter)
+  // and shown with <model-viewer> (WebXR on Android, Quick Look on iPhone).
+
+  const SCALES = [
+    { k: 500, n: 'ماكيت طاولة 1:500' },
+    { k: 200, n: 'ماكيت كبير 1:200' },
+    { k: 100, n: '1:100' },
+    { k: 1, n: 'حجم حقيقي 1:1 (بالموقع)' },
+  ];
+
+  /** phone link for a published review id */
+  function link(pub, id) {
+    const base = String(pub || '').replace(/[?#].*$/, '');
+    return base + (base.includes('?') ? '&' : '?') + 'r=' + encodeURIComponent(id) + '&ar=1';
+  }
+
+  /** does this page address ask to open AR straight away? */
+  function wants(search) {
+    try { const q = new URLSearchParams(search || ''); return !!q.get('r') && q.get('ar') === '1'; } catch (e) { return false; }
+  }
+
+  /** model size at a scale: {w,d,h} in metres + Arabic text ("62 × 48 سم، ارتفاع 4 سم") */
+  function sizeAt(box, k) {
+    const s = 1 / Math.max(1, Number(k) || 1), w = (box.x1 - box.x0) * s, d = (box.z1 - box.z0) * s, h = (box.y1 - box.y0) * s;
+    const f = v => (v >= 1 ? v.toFixed(v >= 10 ? 0 : 1) + ' م' : Math.max(1, Math.round(v * 100)) + ' سم');
+    return { w, d, h, text: `${f(w)} × ${f(d)}، ارتفاع ${f(h)}` };
+  }
+
+  /** move a bounding box so its footprint is centred on 0,0 and it stands on y = 0: returns the offset to add */
+  function centreOffset(box) { return { x: -(box.x0 + box.x1) / 2, y: -box.y0, z: -(box.z0 + box.z1) / 2 }; }
+
+  return { SCALES, link, wants, sizeAt, centreOffset };
 });
 
 </script>
@@ -12397,7 +12460,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -16186,4 +16249,36 @@ function nightSet(on){nightOn=on;nightBuild();nightSync();
 $('bNight').onclick=()=>nightSet(!nightOn);
 $('nightR').oninput=e=>{nightRatio=+e.target.value;$('nightRL').textContent=Math.round(nightRatio*100)+'%';clearTimeout(nightSet.t);nightSet.t=setTimeout(nightBuild,60)};
 $('nightSeedB').onclick=()=>{nightSeed=(nightSeed%997)+1;nightBuild()};
+
+// ================= AR ON THE PHONE («واقع معزز»: model-viewer) =================
+// Builds a GLB of the visible model at the chosen scale (centred, standing on y = 0) and shows it in <model-viewer>:
+// on a phone its AR button puts the model on the table / the floor (WebXR on Android, Quick Look on iPhone).
+// From a computer: publish a review link with &ar=1 and scan the QR code — the phone opens straight into AR.
+const arS={k:500,url:null,box:null,link:''};
+const MV_SRC='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer-umd.min.js',QR_SRC='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+async function arGLB(k){await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
+ const sc=new THREE.Scene(),root=new THREE.Group(),cl=bg.clone(true),rm=[];cl.traverse(o=>{if((o.isMesh&&o.material&&o.material.visible===false)||o.isLine||o.isLineSegments||o.isSprite||(o.visible===false&&o!==cl))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));
+ cl.traverse(o=>{if(o.isMesh){const c=o.material.color?o.material.color.clone():new THREE.Color('#cccccc'),hsl={};c.getHSL(hsl);if(hsl.l>.86)c.setHSL(.09,.12,.84);// white masses read on a phone: warm card colour
+   o.material=new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0})}});
+ root.add(cl);if(plinth.visible){const p=plinth.clone();p.material=new THREE.MeshStandardMaterial({color:'#8d969f',roughness:.95});root.add(p)}root.updateMatrixWorld(true);
+ const bb=new THREE.Box3().setFromObject(root);if(bb.isEmpty())return null;const box={x0:bb.min.x,x1:bb.max.x,y0:bb.min.y,y1:bb.max.y,z0:bb.min.z,z1:bb.max.z},off=MC3D_AR.centreOffset(box);
+ root.position.set(off.x,off.y,off.z);const sg=new THREE.Group();sg.scale.setScalar(1/Math.max(1,k));sg.add(root);sc.add(sg);
+ const glb=await new Promise((res,rej)=>{try{new THREE.GLTFExporter().parse(sc,res,{binary:true,onlyVisible:true})}catch(er){rej(er)}});return {glb,box}}
+async function arBuild(){$('arInfo').textContent=L('جاري تجهيز الموديل…','Preparing model…');
+ try{await loadScript(MV_SRC);const r=await arGLB(arS.k);if(!r)return $('arInfo').textContent=L('ما اكو كتل ظاهرة','No visible masses');
+  if(arS.url)URL.revokeObjectURL(arS.url);arS.url=URL.createObjectURL(new Blob([r.glb],{type:'model/gltf-binary'}));arS.box=r.box;
+  const mv=$('arMV');mv.setAttribute('src',arS.url);mv.setAttribute('ios-src','');
+  $('arInfo').textContent=L('حجم الموديل بالـ AR: ','Model size in AR: ')+MC3D_AR.sizeAt(r.box,arS.k).text+' · '+(r.glb.byteLength/1024|0)+' KB'}
+ catch(e){console.error(e);$('arInfo').textContent=L('تعذّر تحميل عارض AR — تأكد من الإنترنت','Could not load the AR viewer — check the internet')}}
+function arOpen(){if(cmp.on)closeSplit();modal('ar');$('arScale').innerHTML=MC3D_AR.SCALES.map(s=>`<option value="${s.k}"${s.k===arS.k?' selected':''}>${s.n}</option>`).join('');
+ const phone=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);$('arPhoneHint').style.display=phone?'':'none';$('arDeskHint').style.display=phone||REV?'none':'';arBuild()}
+$('bAr').onclick=arOpen;
+$('arScale').onchange=e=>{arS.k=+e.target.value;arBuild()};
+$('arLinkB').onclick=async()=>{if(!SBK||!SBU)return sbLogin(()=>$('arLinkB').click());const id=revIdFor(curName);$('arLinkB').disabled=true;
+ try{await sbRpc('review_put',sbA({i:id,n:curName,s:Object.assign(clone(state),{notes:[]})}));arS.link=MC3D_AR.link(SB.pub,id);
+  await loadScript(QR_SRC);const q=qrcode(0,'M');q.addData(arS.link);q.make();$('arQR').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
+  $('arLinkT').value=arS.link;$('arLinkBox').style.display='';flash(L('✓ انشر الرابط — صوّر الـ QR بالموبايل','✓ Link published — scan the QR with your phone'))}
+ catch(e){flash(L('تعذّر نشر الرابط — تأكد من الإنترنت','Could not publish the link'))}finally{$('arLinkB').disabled=false}};
+$('arCopy').onclick=()=>{try{navigator.clipboard.writeText(arS.link);flash(L('انتسخ الرابط ✓','Link copied ✓'))}catch(e){}};
+if(REV&&window.MC3D_AR&&MC3D_AR.wants(location.search))setTimeout(arOpen,900);
 </script></body></html>

@@ -271,6 +271,7 @@
           <button class="big" id="bAi" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>رندر واقعي بالذكاء الاصطناعي (Gemini)</button>
           <button class="big" id="bNight" style="width:100%"><i><svg class="ic"><use href="#i-sun"/></svg></i>🌙 منظر ليلي (شبابيك مضوية)</button>
           <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
+          <button class="big" id="bAr" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 واقع معزز (AR) على الموبايل</button>
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
         </div>
@@ -1392,6 +1393,19 @@
     <div class="hint" style="margin-top:4px">كل توليد يكلف تقريباً 4–15 سنت من رصيد Google حسب الموديل. الرندر يحافظ على الكتل والطوابق قدر الإمكان، بس الذكاء الاصطناعي ممكن يغيّر تفاصيل صغيرة.</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span id="aiMsg" class="hint" style="flex:1"></span>
       <button class="sm" id="aiStop" style="display:none">إلغاء</button><button class="sm" id="aiSave">💾 حفظ الصورة</button><button class="sm" id="aiSheet">➕ أضف للوحة</button><button class="sm pri2" id="aiGo">🪄 ولّد الرندر</button></div>
+  </div>
+  <div id="mAr" style="display:none;font-size:13px;width:min(760px,88vw);max-width:100%">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>المقياس</span><select id="arScale"></select><span class="hint" id="arInfo"></span></div>
+    <model-viewer id="arMV" class="ar-mv" camera-controls auto-rotate shadow-intensity="1" shadow-softness="0.6" exposure="0.8" environment-image="neutral" camera-orbit="35deg 62deg auto" ar ar-modes="webxr quick-look scene-viewer" ar-scale="fixed" ar-placement="floor" alt="ماكيت ثلاثي الأبعاد">
+      <button slot="ar-button" class="sm pri2 ar-btn">📱 شوفه بمكانك (AR)</button>
+    </model-viewer>
+    <div class="hint" id="arPhoneHint" style="display:none">اضغط «شوفه بمكانك»، وجّه الكاميرا على الطاولة أو الأرض وحرّك الموبايل شوية، بعدين المس حتى تحط الماكيت. تكدر تدوّره بإصبعين.</div>
+    <div id="arDeskHint" class="ar-desk">
+      <div>الـ AR يشتغل على الموبايل. انشر رابط للتصميم الحالي وصوّر الـ QR بكاميرة الموبايل — ينفتح مباشرة بالواقع المعزز (أندرويد بـ Chrome، آيفون بـ Safari).</div>
+      <button class="sm pri2" id="arLinkB" style="margin-top:6px">🔗 انشر رابط AR وطلّع QR</button>
+      <div id="arLinkBox" style="display:none;margin-top:8px"><div class="ar-qr" id="arQR"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="arLinkT" readonly style="flex:1;direction:ltr"><button class="sm" id="arCopy">نسخ</button></div>
+      <div class="hint">نفس رابط المراجعة للتصميم مع AR. إذا عدّلت التصميم، انشر مرة ثانية ويبقى نفس الرابط.</div></div>
+    </div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
