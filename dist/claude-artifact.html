@@ -2321,6 +2321,11 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .so-res{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 8px;font-size:11.5px;margin-top:4px}
 .so-res b{font-family:var(--font-mono)}
 .so-big{font-size:20px;font-weight:700;color:#15803d;font-family:var(--font-mono)}
+/* exploded axonometric bar */
+#exBar{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 2px 10px rgba(15,23,42,.12);font-size:12px;white-space:nowrap;z-index:5;max-width:calc(100% - 28px);overflow-x:auto}
+#exBar .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#exBar input[type=range]{width:110px}
+#exBar b{font-family:var(--font-mono)}
 </style>
 </head>
 <body>
@@ -3522,6 +3527,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   <button class="rail-btn" id="bPlan" title="وضع المسقط الأفقي 2D"><svg class="ic"><use href="#i-plan"/></svg><span>مسقط</span></button>
   <button class="rail-btn" id="qShot" title="حفظ لقطة"><svg class="ic"><use href="#i-camera"/></svg><span>لقطة</span></button>
   <button class="rail-btn" id="tCmp" title="مقارنة التصاميم: تقسيم الشاشة وفتح أكثر من تصميم جنب بعض"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg><span>مقارنة</span></button>
+  <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -6237,6 +6243,60 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   }
 
   return { sunSet, wallSamples, evaluate, optimize, overlaps, overlapPairs };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_EXPLODE = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Exploded axonometric: every building mass is cut into floor plates and each storey LEVEL of the whole project is
+  // lifted by `gap` metres, so floors at the same height stay aligned across masses (level 0 stays on the ground).
+  // A mass that starts higher (a bridge on y0 = 8 m) joins the level it starts at.
+
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+
+  /**
+   * blocks: list; opts: { fh, gap, include(b,i) → bool, floors(b) → floor count, ringsOf(b, k) → world rings of floor k,
+   *   plate (0..1: share of the storey the plate fills, default 0.85) }
+   * returns { slabs:[{bi,k,level,y0,y1,rings}], levels:[{level,y,count}], height }
+   */
+  function plan(blocks, opts) {
+    const o = opts || {}, fh = Math.max(0.5, num(o.fh, 4)), gap = Math.max(0, num(o.gap, 6)), plate = Math.min(1, Math.max(0.2, num(o.plate, 0.85)));
+    const slabs = [], lv = {};
+    (blocks || []).forEach((b, i) => {
+      if (!b || (o.include && !o.include(b, i))) return;
+      const nf = Math.max(1, Math.round(o.floors ? o.floors(b) : num(b.f, 1)));
+      const base = Math.round(num(b.y0, 0) / fh);
+      for (let k = 0; k < nf; k++) {
+        const rings = o.ringsOf ? o.ringsOf(b, k) : null;
+        if (!rings || !rings.length || !rings[0] || rings[0].length < 3) continue;
+        const level = base + k, y0 = level * (fh + gap);
+        slabs.push({ bi: i, k, level, y0, y1: y0 + fh * plate, rings });
+        lv[level] = (lv[level] || 0) + 1;
+      }
+    });
+    const levels = Object.keys(lv).map(Number).sort((a, b) => a - b).map(l => ({ level: l, y: l * (fh + gap), count: lv[l] }));
+    const height = slabs.reduce((m, s) => Math.max(m, s.y1), 0);
+    return { slabs, levels, height };
+  }
+
+  /** vertical guide lines: each mass's ground-outline corners, from its lowest plate to its highest (world [x,z,y0,y1]) */
+  function guides(P, maxPerMass) {
+    const by = {}, out = [], lim = Math.max(1, num(maxPerMass, 8));
+    P.slabs.forEach(s => { const g = by[s.bi] || (by[s.bi] = { lo: s, hi: s }); if (s.y0 < g.lo.y0) g.lo = s; if (s.y1 > g.hi.y1) g.hi = s; });
+    Object.keys(by).forEach(k => {
+      const { lo, hi } = by[k]; if (hi === lo) return;
+      const R = lo.rings[0], step = Math.max(1, Math.ceil(R.length / lim));
+      for (let i = 0; i < R.length; i += step) out.push([R[i][0], R[i][1], lo.y1, hi.y0]);
+    });
+    return out;
+  }
+
+  return { plan, guides };
 });
 
 </script>
@@ -11678,7 +11738,7 @@ function makeBlock(b,i){const h=bh(b);const grp=new THREE.Group();const isSel=se
  grp.rotation.y=-((b.shape==='riwaq'?0:rotOf(b))+(b.rot||0))*Math.PI/180;
  pick.userData.i=i;grp.position.set(b.x,b.y0+h/2,b.z);return [grp,pick]}
 let groups=[],handles=[];const hG=new THREE.Group();S.add(hG);
-function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles()}
+function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild()}
 const pickables=()=>meshes.filter(Boolean);
 function buildHandles(){hG.clear();handles=[];if(selSet.size!==1||tool!=='select')return;const b=state.blocks[sel];if(!b||b.hidden||b.lock||isProp(b))return;
  const m=Math.max(state.site.w,state.site.d),s=Math.max(.8,m*.013),h=bh(b),y=b.y0+(isFlat(b)?0.5:Math.min(h/2,3));
@@ -13484,6 +13544,47 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
 addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
+// ================= EXPLODED AXONOMETRIC (left rail «منفجر») =================
+// One click: every building mass splits into floor plates, each storey level lifted by a gap (explode-logic.js),
+// coloured by function or white, with level labels and dashed guides. It lives in the scene, so «لقطة» and sheets
+// capture it. Click again or Esc to go back.
+var exOn=false,exGap=6,exWhite=false,exLabels=true;
+const exG=new THREE.Group();S.add(exG);
+function exIncl(b){return !!b&&!b.hidden&&counts(b)&&!isFlat(b)&&!isProp(b)&&b.mat!=='context'&&b.shape!=='riwaq'}
+function exRings(b,k){return hasForm(b)?MC3D_FORM.worldRings(b,state.fh,k):footprint(b)}
+function exGeo(rings,h){const path=(P,o,cw)=>{let Q=P.map(p=>[p[0],-p[1]]),a=0;for(let i=0,j=Q.length-1;i<Q.length;j=i++)a+=(Q[j][0]-Q[i][0])*(Q[j][1]+Q[i][1]);if((a>0)!==cw)Q=Q.reverse();Q.forEach((p,k)=>k?o.lineTo(p[0],p[1]):o.moveTo(p[0],p[1]));return o};
+ const sh=path(rings[0],new THREE.Shape(),false);rings.slice(1).forEach(r=>{if(r&&r.length>2)sh.holes.push(path(r,new THREE.Path(),true))});
+ const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
+function exBuild(){disposeDeep(exG);groups.forEach((g,i)=>{if(g)g.visible=true});if(!exOn||!window.MC3D_EXPLODE)return;
+ const P=MC3D_EXPLODE.plan(state.blocks,{fh:state.fh,gap:exGap,include:exIncl,ringsOf:exRings,floors:b=>Math.max(1,+b.f||1)});
+ const used=new Set(P.slabs.map(s=>s.bi));used.forEach(i=>{if(groups[i])groups[i].visible=false});
+ const edge=LM('#334155',.85);
+ P.slabs.forEach(s=>{const b=state.blocks[s.bi],c=exWhite?'#f4f4f2':((FNS[b.fn]||FNS['']).c),g=exGeo(s.rings,s.y1-s.y0);
+  const m=new THREE.Mesh(g,M(c));m.position.y=s.y0;m.castShadow=m.receiveShadow=true;exG.add(m);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),edge);e.position.y=s.y0;exG.add(e)});
+ const G=MC3D_EXPLODE.guides(P,8);if(G.length&&exGap>0.5){const pos=[];G.forEach(([x,z,a,b])=>pos.push(x,a,z,x,b,z));const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const ln=new THREE.LineSegments(gg,new THREE.LineDashedMaterial({color:'#64748b',dashSize:.8,gapSize:.6,transparent:true,opacity:.7}));ln.computeLineDistances();exG.add(ln)}
+ if(exLabels&&P.slabs.length){let x1=-Infinity,z0=Infinity,z1=-Infinity;P.slabs.forEach(s=>s.rings[0].forEach(([x,z])=>{x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}));
+  const sz=Math.max(1.6,Math.max(state.site.w,state.site.d)*.022);
+  P.levels.forEach(l=>{const t=l.level===0?L('الطابق الأرضي','Ground floor'):L('الطابق '+l.level,'Level '+l.level);const sp=windLabel(t,sz,{border:'#cbd5e1'});sp.position.set(x1+sz*4,l.y+state.fh*.4,(z0+z1)/2);exG.add(sp)})}
+ hG.visible=false}
+function exAfterBuild(){if(exOn)exBuild()}
+function exBar(){let bar=$('exBar');if(!exOn){if(bar)bar.remove();return}
+ if(!bar){bar=document.createElement('div');bar.id='exBar';el.appendChild(bar)}
+ bar.innerHTML=`<b>${L('منظور منفجر','Exploded axo')}</b><span>${L('المسافة','Gap')}</span><input type="range" id="exGapR" min="0" max="16" step="0.5" value="${exGap}"><b id="exGapL">${exGap} ${L('م','m')}</b>`+
+  `<button class="sm${exWhite?'':' on'}" id="exCol">${L('ملوّن بالوظيفة','By function')}</button><button class="sm${exWhite?' on':''}" id="exWh">${L('أبيض','White')}</button>`+
+  `<button class="sm${exLabels?' on':''}" id="exLb">${L('أسماء الطوابق','Level labels')}</button><button class="sm" id="exX" title="Esc">✕ ${L('إنهاء','Exit')}</button>`;
+ $('exGapR').oninput=e=>{exGap=+e.target.value;$('exGapL').textContent=exGap+' '+L('م','m');clearTimeout(exBar.t);exBar.t=setTimeout(exBuild,30)};
+ $('exCol').onclick=()=>{exWhite=false;exBar();exBuild()};$('exWh').onclick=()=>{exWhite=true;exBar();exBuild()};
+ $('exLb').onclick=()=>{exLabels=!exLabels;exBar();exBuild()};$('exX').onclick=()=>exSet(false)}
+function exSet(on){if(on===exOn)return;
+ if(on){if(cmp.on)closeSplit();if(!state.blocks.some(exIncl))return flash(L('ما اكو كتل مباني حتى تنفجر','No building masses to explode'));
+  if(typeof setTool==='function')setTool('select');clearSel();exOn=true;tg('tExp',true);refresh();exBar();view('iso');
+  flash(L('منظور منفجر: كل طابق منفصل — غيّر المسافة من الشريط، و«لقطة» تصوّره · Esc للخروج','Exploded axo — adjust the gap below · Esc to exit'))}
+ else{exOn=false;tg('tExp',false);exBar();exBuild();hG.visible=true;refresh()}}
+$('tExp').onclick=()=>exSet(!exOn);
+addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
+
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
 // solar-opt-logic.js searches orientation / small turns / floor moves that lower the direct summer sun on the walls
 // (shadow rays shared with the annual shadow map). The result is saved as a new design and shown in the split compare.

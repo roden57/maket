@@ -332,7 +332,7 @@ function makeBlock(b,i){const h=bh(b);const grp=new THREE.Group();const isSel=se
  grp.rotation.y=-((b.shape==='riwaq'?0:rotOf(b))+(b.rot||0))*Math.PI/180;
  pick.userData.i=i;grp.position.set(b.x,b.y0+h/2,b.z);return [grp,pick]}
 let groups=[],handles=[];const hG=new THREE.Group();S.add(hG);
-function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles()}
+function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild()}
 const pickables=()=>meshes.filter(Boolean);
 function buildHandles(){hG.clear();handles=[];if(selSet.size!==1||tool!=='select')return;const b=state.blocks[sel];if(!b||b.hidden||b.lock||isProp(b))return;
  const m=Math.max(state.site.w,state.site.d),s=Math.max(.8,m*.013),h=bh(b),y=b.y0+(isFlat(b)?0.5:Math.min(h/2,3));
@@ -2138,6 +2138,47 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
 addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
+// ================= EXPLODED AXONOMETRIC (left rail «منفجر») =================
+// One click: every building mass splits into floor plates, each storey level lifted by a gap (explode-logic.js),
+// coloured by function or white, with level labels and dashed guides. It lives in the scene, so «لقطة» and sheets
+// capture it. Click again or Esc to go back.
+var exOn=false,exGap=6,exWhite=false,exLabels=true;
+const exG=new THREE.Group();S.add(exG);
+function exIncl(b){return !!b&&!b.hidden&&counts(b)&&!isFlat(b)&&!isProp(b)&&b.mat!=='context'&&b.shape!=='riwaq'}
+function exRings(b,k){return hasForm(b)?MC3D_FORM.worldRings(b,state.fh,k):footprint(b)}
+function exGeo(rings,h){const path=(P,o,cw)=>{let Q=P.map(p=>[p[0],-p[1]]),a=0;for(let i=0,j=Q.length-1;i<Q.length;j=i++)a+=(Q[j][0]-Q[i][0])*(Q[j][1]+Q[i][1]);if((a>0)!==cw)Q=Q.reverse();Q.forEach((p,k)=>k?o.lineTo(p[0],p[1]):o.moveTo(p[0],p[1]));return o};
+ const sh=path(rings[0],new THREE.Shape(),false);rings.slice(1).forEach(r=>{if(r&&r.length>2)sh.holes.push(path(r,new THREE.Path(),true))});
+ const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
+function exBuild(){disposeDeep(exG);groups.forEach((g,i)=>{if(g)g.visible=true});if(!exOn||!window.MC3D_EXPLODE)return;
+ const P=MC3D_EXPLODE.plan(state.blocks,{fh:state.fh,gap:exGap,include:exIncl,ringsOf:exRings,floors:b=>Math.max(1,+b.f||1)});
+ const used=new Set(P.slabs.map(s=>s.bi));used.forEach(i=>{if(groups[i])groups[i].visible=false});
+ const edge=LM('#334155',.85);
+ P.slabs.forEach(s=>{const b=state.blocks[s.bi],c=exWhite?'#f4f4f2':((FNS[b.fn]||FNS['']).c),g=exGeo(s.rings,s.y1-s.y0);
+  const m=new THREE.Mesh(g,M(c));m.position.y=s.y0;m.castShadow=m.receiveShadow=true;exG.add(m);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),edge);e.position.y=s.y0;exG.add(e)});
+ const G=MC3D_EXPLODE.guides(P,8);if(G.length&&exGap>0.5){const pos=[];G.forEach(([x,z,a,b])=>pos.push(x,a,z,x,b,z));const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const ln=new THREE.LineSegments(gg,new THREE.LineDashedMaterial({color:'#64748b',dashSize:.8,gapSize:.6,transparent:true,opacity:.7}));ln.computeLineDistances();exG.add(ln)}
+ if(exLabels&&P.slabs.length){let x1=-Infinity,z0=Infinity,z1=-Infinity;P.slabs.forEach(s=>s.rings[0].forEach(([x,z])=>{x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}));
+  const sz=Math.max(1.6,Math.max(state.site.w,state.site.d)*.022);
+  P.levels.forEach(l=>{const t=l.level===0?L('الطابق الأرضي','Ground floor'):L('الطابق '+l.level,'Level '+l.level);const sp=windLabel(t,sz,{border:'#cbd5e1'});sp.position.set(x1+sz*4,l.y+state.fh*.4,(z0+z1)/2);exG.add(sp)})}
+ hG.visible=false}
+function exAfterBuild(){if(exOn)exBuild()}
+function exBar(){let bar=$('exBar');if(!exOn){if(bar)bar.remove();return}
+ if(!bar){bar=document.createElement('div');bar.id='exBar';el.appendChild(bar)}
+ bar.innerHTML=`<b>${L('منظور منفجر','Exploded axo')}</b><span>${L('المسافة','Gap')}</span><input type="range" id="exGapR" min="0" max="16" step="0.5" value="${exGap}"><b id="exGapL">${exGap} ${L('م','m')}</b>`+
+  `<button class="sm${exWhite?'':' on'}" id="exCol">${L('ملوّن بالوظيفة','By function')}</button><button class="sm${exWhite?' on':''}" id="exWh">${L('أبيض','White')}</button>`+
+  `<button class="sm${exLabels?' on':''}" id="exLb">${L('أسماء الطوابق','Level labels')}</button><button class="sm" id="exX" title="Esc">✕ ${L('إنهاء','Exit')}</button>`;
+ $('exGapR').oninput=e=>{exGap=+e.target.value;$('exGapL').textContent=exGap+' '+L('م','m');clearTimeout(exBar.t);exBar.t=setTimeout(exBuild,30)};
+ $('exCol').onclick=()=>{exWhite=false;exBar();exBuild()};$('exWh').onclick=()=>{exWhite=true;exBar();exBuild()};
+ $('exLb').onclick=()=>{exLabels=!exLabels;exBar();exBuild()};$('exX').onclick=()=>exSet(false)}
+function exSet(on){if(on===exOn)return;
+ if(on){if(cmp.on)closeSplit();if(!state.blocks.some(exIncl))return flash(L('ما اكو كتل مباني حتى تنفجر','No building masses to explode'));
+  if(typeof setTool==='function')setTool('select');clearSel();exOn=true;tg('tExp',true);refresh();exBar();view('iso');
+  flash(L('منظور منفجر: كل طابق منفصل — غيّر المسافة من الشريط، و«لقطة» تصوّره · Esc للخروج','Exploded axo — adjust the gap below · Esc to exit'))}
+ else{exOn=false;tg('tExp',false);exBar();exBuild();hG.visible=true;refresh()}}
+$('tExp').onclick=()=>exSet(!exOn);
+addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
+
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
 // solar-opt-logic.js searches orientation / small turns / floor moves that lower the direct summer sun on the walls
 // (shadow rays shared with the annual shadow map). The result is saved as a new design and shown in the split compare.
