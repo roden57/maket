@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -2177,6 +2177,35 @@ function exSet(on){if(on===exOn)return;
   flash(L('منظور منفجر: كل طابق منفصل — غيّر المسافة من الشريط، و«لقطة» تصوّره · Esc للخروج','Exploded axo — adjust the gap below · Esc to exit'))}
  else{exOn=false;tg('tExp',false);exBar();exBuild();hG.visible=true;refresh()}}
 $('tExp').onclick=()=>exSet(!exOn);
+// ================= HAND-DRAWN RENDER («رسم يدوي»: pencil / watercolour) =================
+// Captures the current view (same as a sheet shot) and redraws it with hand-render-logic.js. Save as PNG or add to the sheet.
+const hand={src:null,g:null,style:'pencil',seed:1,t:null};
+// colour shot + a view-space normal pass of the same frame (lines/labels hidden), cropped alike: white models still get shading
+function handGrab(){const pr=R.getPixelRatio(),st=prepRender(true);let col=null,nor=null;R.setPixelRatio(2);fit();
+ try{draw(C);col=readCanvas()}catch(e){}
+ const bg=S.background,ov=S.overrideMaterial,ao=RQ.ao,hid=[];S.traverse(o=>{if((o.isLine||o.isSprite||o.isPoints)&&o.visible){o.visible=false;hid.push(o)}});
+ S.background=new THREE.Color(0,0,0);S.overrideMaterial=new THREE.MeshNormalMaterial();RQ.ao=false;
+ try{draw(C);nor=readCanvas()}catch(e){}
+ S.overrideMaterial.dispose();S.overrideMaterial=ov;S.background=bg;RQ.ao=ao;hid.forEach(o=>o.visible=true);R.setPixelRatio(pr);endRender(st);if(!col)return null;
+ const crop=trimBox(col)||{x0:0,y0:0,x1:1,y1:1},fitK=cv=>{const t=cropCanvas(cv,crop),k=Math.min(1,1800/Math.max(t.width,t.height)),o=document.createElement('canvas');o.width=Math.round(t.width*k);o.height=Math.round(t.height*k);o.getContext('2d').drawImage(t,0,0,o.width,o.height);return o};
+ const a=fitK(col),b=nor?fitK(nor):null;return {src:a.getContext('2d').getImageData(0,0,a.width,a.height),normal:b?b.getContext('2d').getImageData(0,0,b.width,b.height):null}}
+async function handOpen(){if(cmp.on)closeSplit();if(typeof exOn!=='undefined'&&exOn)hG.visible=false;const g=handGrab();if(!g)return flash(L('تعذّر التقاط الصورة','Failed to capture view'));
+ hand.src=g.src;hand.normal=g.normal;modal('hand');handSync();handRun()}
+function handSync(){document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.classList.toggle('on',b.dataset.hs===hand.style))}
+function handRun(){if(!hand.src||!window.MC3D_HANDRENDER)return;$('hdInfo').textContent=L('جاري الرسم…','Drawing…');$('hdSave').disabled=$('hdSheet').disabled=true;
+ clearTimeout(hand.t);hand.t=setTimeout(()=>{const t0=performance.now();let r;try{r=MC3D_HANDRENDER.render(hand.src,hand.style,{seed:hand.seed,strength:+$('hdStr').value,normal:hand.normal})}catch(e){console.error(e);$('hdInfo').textContent=L('صار خطأ','Error');return}
+  const cv=$('hdCv');cv.width=r.width;cv.height=r.height;cv.getContext('2d').putImageData(new ImageData(r.data,r.width,r.height),0,0);
+  $('hdInfo').textContent=`${r.width}×${r.height} · ${((performance.now()-t0)/1000).toFixed(1)}s`;$('hdSave').disabled=$('hdSheet').disabled=false},30)}
+$('bHand').onclick=handOpen;
+document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.onclick=()=>{hand.style=b.dataset.hs;handSync();handRun()});
+$('hdStr').addEventListener('change',handRun);
+$('hdSeed').onclick=()=>{hand.seed=(hand.seed%997)+1;handRun()};
+const handName=()=>(hand.style==='watercolor'?L('ألوان مائية','Watercolour'):L('قلم رصاص','Pencil'));
+$('hdSave').onclick=async()=>{const cv=$('hdCv');const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;const name=`${curName} — ${handName()}.png`;
+ try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('hdSheet').onclick=()=>{const cv=$('hdCv');sPush();const it=addImgItem({data:cv.toDataURL('image/jpeg',.92),ar:cv.height/cv.width},null,handName());setSSel([it.id]);if(sheetOpen)renderSheet();
+ $('modal').style.display='none';flash(L('أُضيفت الرسمة إلى اللوحة ✓ — افتح اللوحة لترتيبها','Added to the sheet ✓'))};
+
 addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
 
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================

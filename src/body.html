@@ -267,6 +267,7 @@
             <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
             <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
           </div>
+          <button class="big" id="bHand" style="width:100%"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي (قلم رصاص / ألوان مائية)</button>
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
         </div>
@@ -1358,6 +1359,17 @@
       <div class="fld-stack"><label class="fm-chk" style="margin-top:18px"><input type="checkbox" id="siPaper"> الرسم مالي الصورة لحافاتها (لا تتجاهل الإطار الكبير)</label></div>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm pri2" id="siGo" disabled>إضافة الكتل</button></div>
+  </div>
+  <div id="mHand" style="display:none;font-size:13px;width:min(900px,86vw);max-width:100%">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="hd-seg"><button class="sm" data-hs="pencil">✏️ قلم رصاص</button><button class="sm" data-hs="watercolor">🎨 ألوان مائية</button></div>
+      <span class="hint">القوة</span><input type="range" id="hdStr" min="0" max="1" step="0.05" value="0.6" style="width:120px">
+      <button class="sm" id="hdSeed" title="نفس الأسلوب بضربات فرشاة/قلم مختلفة">↻ رسمة ثانية</button>
+      <span class="hint" id="hdInfo"></span>
+    </div>
+    <div class="hd-view"><canvas id="hdCv" width="900" height="520"></canvas></div>
+    <div class="hint" style="margin-top:6px">الرسمة تنعمل من الزاوية الحالية بالشاشة. للأوضح: اختار «أيزو» أو «عين» وخلّي الكتل بيضاء.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="hdSave">💾 حفظ صورة PNG</button><button class="sm pri2" id="hdSheet">➕ أضف للوحة</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

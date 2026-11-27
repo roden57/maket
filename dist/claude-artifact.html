@@ -2326,6 +2326,11 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 #exBar .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 #exBar input[type=range]{width:110px}
 #exBar b{font-family:var(--font-mono)}
+/* hand-drawn render */
+.hd-view{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:#faf7f0;display:flex;justify-content:center;overflow:auto;max-height:68vh}
+.hd-view canvas{max-width:100%;height:auto;display:block}
+.hd-seg{display:flex;gap:4px}
+.hd-seg .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -2598,6 +2603,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
             <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
             <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
           </div>
+          <button class="big" id="bHand" style="width:100%"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي (قلم رصاص / ألوان مائية)</button>
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
         </div>
@@ -3689,6 +3695,17 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
       <div class="fld-stack"><label class="fm-chk" style="margin-top:18px"><input type="checkbox" id="siPaper"> الرسم مالي الصورة لحافاتها (لا تتجاهل الإطار الكبير)</label></div>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm pri2" id="siGo" disabled>إضافة الكتل</button></div>
+  </div>
+  <div id="mHand" style="display:none;font-size:13px;width:min(900px,86vw);max-width:100%">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="hd-seg"><button class="sm" data-hs="pencil">✏️ قلم رصاص</button><button class="sm" data-hs="watercolor">🎨 ألوان مائية</button></div>
+      <span class="hint">القوة</span><input type="range" id="hdStr" min="0" max="1" step="0.05" value="0.6" style="width:120px">
+      <button class="sm" id="hdSeed" title="نفس الأسلوب بضربات فرشاة/قلم مختلفة">↻ رسمة ثانية</button>
+      <span class="hint" id="hdInfo"></span>
+    </div>
+    <div class="hd-view"><canvas id="hdCv" width="900" height="520"></canvas></div>
+    <div class="hint" style="margin-top:6px">الرسمة تنعمل من الزاوية الحالية بالشاشة. للأوضح: اختار «أيزو» أو «عين» وخلّي الكتل بيضاء.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="hdSave">💾 حفظ صورة PNG</button><button class="sm pri2" id="hdSheet">➕ أضف للوحة</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -6297,6 +6314,156 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   }
 
   return { plan, guides };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_HANDRENDER = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Hand-drawn look for a rendered view: pure pixel filters on ImageData-like {width,height,data(RGBA)}.
+  //  pencil:     wobbly graphite outlines (Sobel edges), cross-hatching by tone, paper grain.
+  //  watercolor: soft washes (blur + posterise), warm light / cool shadow tint, wet darker edges, pigment grain,
+  //              light pencil lines on top; near-white areas stay bare paper.
+  // Deterministic: same input + seed → same output.
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  function hash(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  /** smooth value noise in [0,1) at a cell size in px */
+  function noise(x, y, cell, s) {
+    const fx = x / cell, fy = y / cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  }
+  function lum(img) { const n = img.width * img.height, d = img.data, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255; return L; }
+  /** separable box blur of one float channel, radius r (sliding window) */
+  function blur1(src, W, H, r) {
+    if (r < 1) return src.slice();
+    const tmp = new Float32Array(W * H), out = new Float32Array(W * H), k = 1 / (2 * r + 1);
+    for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = -r; x <= r; x++) s += src[o + clamp(x, 0, W - 1)];
+      for (let x = 0; x < W; x++) { tmp[o + x] = s * k; s += src[o + Math.min(W - 1, x + r + 1)] - src[o + Math.max(0, x - r)]; } }
+    for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[clamp(y, 0, H - 1) * W + x];
+      for (let y = 0; y < H; y++) { out[y * W + x] = s * k; s += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x]; } }
+    return out;
+  }
+  /** Sobel magnitude, sampled at a wobbly offset (hand jitter) */
+  function edges(L, W, H, wob, seed) {
+    const E = new Float32Array(W * H), at = (x, y) => L[clamp(y, 0, H - 1) * W + clamp(x, 0, W - 1)];
+    const cell = Math.max(8, W / 60);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ox = wob ? Math.round((noise(x, y, cell, seed) - 0.5) * 2 * wob) : 0, oy = wob ? Math.round((noise(x, y, cell, seed + 7) - 0.5) * 2 * wob) : 0;
+      const X = x + ox, Y = y + oy;
+      const gx = -at(X - 1, Y - 1) - 2 * at(X - 1, Y) - at(X - 1, Y + 1) + at(X + 1, Y - 1) + 2 * at(X + 1, Y) + at(X + 1, Y + 1);
+      const gy = -at(X - 1, Y - 1) - 2 * at(X, Y - 1) - at(X + 1, Y - 1) + at(X - 1, Y + 1) + 2 * at(X, Y + 1) + at(X + 1, Y + 1);
+      E[y * W + x] = Math.hypot(gx, gy);
+    }
+    return E;
+  }
+  const PAPER = [250, 247, 240];
+  /** auto-contrast: stretch so the 2nd..99th percentile of luminance fills 0..1 (a pale white model gets real shading) */
+  function stretch(L) {
+    const hist = new Uint32Array(256); for (let i = 0; i < L.length; i++) hist[Math.min(255, Math.max(0, Math.round(L[i] * 255)))]++;
+    const at = q => { let s = 0, lim = L.length * q; for (let k = 0; k < 256; k++) { s += hist[k]; if (s >= lim) return k / 255; } return 1; };
+    const lo = at(0.02), hi = at(0.99);
+    if (hi - lo < 0.15) return { lo: 0, k: 1, f: v => clamp(v, 0, 1) };        // (nearly) flat image: leave it
+    const k = 1 / (hi - lo);
+    return { lo, k, f: v => clamp((v - lo) * k, 0, 1) };
+  }
+
+  /**
+   * shared prep: lightness field (auto-contrast; with opts.normal — a view-space normal pass, black = empty — the faces
+   * are shaded from a fixed upper-left light so a plain white model still reads), edges, model mask.
+   */
+  function prep(img, o, wob, seed) {
+    const W = img.width, H = img.height, n = W * H, L0 = lum(img), st = stretch(L0), Lf = new Float32Array(n), mask = new Uint8Array(n);
+    const N = o.normal && o.normal.width === W && o.normal.height === H ? o.normal.data : null;
+    const lx = -0.45, ly = 0.75, lz = 0.5, ll = Math.hypot(lx, ly, lz);
+    for (let i = 0; i < n; i++) {
+      let v = st.f(L0[i]);
+      if (N) {
+        const r = N[i * 4], g = N[i * 4 + 1], b = N[i * 4 + 2];
+        if (r + g + b > 24) {
+          mask[i] = 1;
+          const nx = r / 127.5 - 1, ny = g / 127.5 - 1, nz = b / 127.5 - 1, nl = Math.hypot(nx, ny, nz) || 1;
+          const sh = 0.28 + 0.72 * Math.max(0, (nx * lx + ny * ly + nz * lz) / (nl * ll));
+          v = Math.min(v, sh);
+        }
+      } else mask[i] = v < 0.985 ? 1 : 0;
+      Lf[i] = v;
+    }
+    const E = edges(Lf, W, H, wob, seed), E0 = edges(L0, W, H, wob, seed);
+    for (let i = 0; i < n; i++) E[i] = Math.max(E[i], E0[i]);
+    return { W, H, n, L0, st, Lf, E, mask };
+  }
+
+  function pencil(img, opts) {
+    const o = opts || {}, W = img.width, H = img.height, seed = o.seed | 0 || 1, str = clamp(o.strength === undefined ? 0.6 : o.strength, 0, 1);
+    const sc = Math.max(1, W / 1200);                                 // scale details with the image size
+    const P = prep(img, o, 1.6 * sc, seed), E = P.E, Ls = blur1(P.Lf, W, H, Math.round(1.5 * sc));
+    const out = new Uint8ClampedArray(W * H * 4), sp = 5.5 * sc, G = [58, 60, 70];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, dark = 1 - Ls[i];
+      const e = clamp((E[i] - 0.12) / 0.5, 0, 1);
+      const jit = (noise(x, y, 30 * sc, seed + 3) - 0.5) * sp * 0.8;
+      const line = (u, w) => { const f = ((u + jit) / sp) % 1, d = Math.abs((f < 0 ? f + 1 : f) - 0.5) * 2; return clamp((w - d) / 0.25 + 0.5, 0, 1); }; // stripe profile
+      let hatch = 0;
+      if (dark > 0.18) hatch = Math.max(hatch, line(x + y, 0.22 + 0.25 * str) * clamp((dark - 0.18) * 3, 0, 1) * 0.55);
+      if (dark > 0.42) hatch = Math.max(hatch, line(x - y + 1000, 0.22 + 0.25 * str) * clamp((dark - 0.42) * 3, 0, 1) * 0.6);
+      if (dark > 0.68) hatch = Math.max(hatch, line(y * 1.0, 0.25) * clamp((dark - 0.68) * 3, 0, 1) * 0.6);
+      hatch *= 0.65 + 0.35 * noise(x, y, 6 * sc, seed + 11);           // broken, uneven pressure
+      const tone = dark * 0.18 * str;                                 // a light smudge under the hatching
+      const v = clamp(Math.max(e * (0.75 + 0.25 * str), hatch, tone), 0, 1);
+      const grain = (hash(x, y, seed + 5) - 0.5) * 0.06 + (noise(x, y, 3 * sc, seed + 9) - 0.5) * 0.05;
+      for (let c = 0; c < 3; c++) out[i * 4 + c] = clamp(PAPER[c] * (1 - v) + G[c] * v + grain * 255 * (1 - v * 0.6), 0, 255);
+      out[i * 4 + 3] = 255;
+    }
+    return { width: W, height: H, data: out };
+  }
+
+  function watercolor(img, opts) {
+    const o = opts || {}, W = img.width, H = img.height, seed = o.seed | 0 || 1, str = clamp(o.strength === undefined ? 0.6 : o.strength, 0, 1);
+    const sc = Math.max(1, W / 1200), d = img.data;
+    const P = prep(img, o, 1.2 * sc, seed), n = P.n, E = P.E;
+    // colour carried with the shading: keep the hue of the source, take the lightness from the shaded field
+    const ch = [0, 1, 2].map(c => { const a = new Float32Array(n); for (let i = 0; i < n; i++) { const lc = Math.max(0.05, P.st.f(P.L0[i])); a[i] = clamp(P.st.f(d[i * 4 + c] / 255) * P.Lf[i] / lc, 0, 1); } return a; });
+    const sat = new Float32Array(n); for (let i = 0; i < n; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; sat[i] = (Math.max(r, g, b) - Math.min(r, g, b)) / 255; }
+    // 1. soft washes: blur, posterise, blur a little again (patchy pools of colour)
+    const r1 = Math.round(3 * sc), q = 7;
+    const wash = ch.map(a => { const b = blur1(a, W, H, r1); for (let i = 0; i < n; i++) b[i] = Math.round(b[i] * q) / q; return blur1(b, W, H, Math.round(1.5 * sc)); });
+    const wl = new Float32Array(n); for (let i = 0; i < n; i++) wl[i] = 0.299 * wash[0][i] + 0.587 * wash[1][i] + 0.114 * wash[2][i];
+    const WE = edges(wl, W, H, 0, seed);                              // wet edges = where the washes meet
+    const mk = new Float32Array(n); for (let i = 0; i < n; i++) mk[i] = P.mask[i]; const mb = blur1(mk, W, H, Math.round(2 * sc)); // soft-edged bleed
+    const warm = [0.93, 0.80, 0.58], cool = [0.42, 0.50, 0.70];        // ochre light, blue-violet shadow
+    const out = new Uint8ClampedArray(n * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, l = 0.35 + 0.65 * wl[i];
+      const bare = Math.max(1 - clamp(mb[i] * 1.6 * (0.8 + 0.4 * noise(x, y, 14 * sc, seed + 8)), 0, 1), clamp((l - 0.97) / 0.03, 0, 1)); // empty: bare paper
+      const vary = 0.85 + 0.3 * noise(x, y, 70 * sc, seed + 1);         // uneven wash
+      const gran = 1 - (noise(x, y, 2.5 * sc, seed + 2) * 0.10 + hash(x, y, seed + 4) * 0.05) * str;
+      const we = clamp((WE[i] - 0.05) / 0.35, 0, 1) * 0.35 * str;
+      const pen = clamp((E[i] - 0.15) / 0.6, 0, 1) * 0.55;
+      const tw = clamp(0.45 * str + 0.4 * (1 - clamp(sat[i] * 4, 0, 1)), 0, 0.9);  // grey (white-mode) models get more tint
+      for (let c = 0; c < 3; c++) {
+        const tint = cool[c] + (warm[c] - cool[c]) * clamp((l - 0.25) / 0.65, 0, 1);
+        let v = wash[c][i] * (1 - tw) + tint * (0.55 + 0.5 * l) * tw;  // pigment = source colour pulled towards warm/cool
+        v = 1 - (1 - v) * vary * (0.42 + 0.3 * str);                      // diluted: light, airy washes
+        v = v * gran * (1 - we);
+        v = v * (1 - bare) + bare;
+        v = v * (1 - pen) + 0.24 * pen;                                   // pencil underdrawing
+        const paper = (noise(x, y, 3 * sc, seed + 6) - 0.5) * 0.04;
+        out[i * 4 + c] = clamp((v * (PAPER[c] / 255) + paper) * 255, 0, 255);
+      }
+      out[i * 4 + 3] = 255;
+    }
+    return { width: W, height: H, data: out };
+  }
+
+  function render(img, style, opts) { return style === 'watercolor' ? watercolor(img, opts) : pencil(img, opts); }
+  return { render, pencil, watercolor, noise, blur1 };
 });
 
 </script>
@@ -12014,7 +12181,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -13583,6 +13750,35 @@ function exSet(on){if(on===exOn)return;
   flash(L('منظور منفجر: كل طابق منفصل — غيّر المسافة من الشريط، و«لقطة» تصوّره · Esc للخروج','Exploded axo — adjust the gap below · Esc to exit'))}
  else{exOn=false;tg('tExp',false);exBar();exBuild();hG.visible=true;refresh()}}
 $('tExp').onclick=()=>exSet(!exOn);
+// ================= HAND-DRAWN RENDER («رسم يدوي»: pencil / watercolour) =================
+// Captures the current view (same as a sheet shot) and redraws it with hand-render-logic.js. Save as PNG or add to the sheet.
+const hand={src:null,g:null,style:'pencil',seed:1,t:null};
+// colour shot + a view-space normal pass of the same frame (lines/labels hidden), cropped alike: white models still get shading
+function handGrab(){const pr=R.getPixelRatio(),st=prepRender(true);let col=null,nor=null;R.setPixelRatio(2);fit();
+ try{draw(C);col=readCanvas()}catch(e){}
+ const bg=S.background,ov=S.overrideMaterial,ao=RQ.ao,hid=[];S.traverse(o=>{if((o.isLine||o.isSprite||o.isPoints)&&o.visible){o.visible=false;hid.push(o)}});
+ S.background=new THREE.Color(0,0,0);S.overrideMaterial=new THREE.MeshNormalMaterial();RQ.ao=false;
+ try{draw(C);nor=readCanvas()}catch(e){}
+ S.overrideMaterial.dispose();S.overrideMaterial=ov;S.background=bg;RQ.ao=ao;hid.forEach(o=>o.visible=true);R.setPixelRatio(pr);endRender(st);if(!col)return null;
+ const crop=trimBox(col)||{x0:0,y0:0,x1:1,y1:1},fitK=cv=>{const t=cropCanvas(cv,crop),k=Math.min(1,1800/Math.max(t.width,t.height)),o=document.createElement('canvas');o.width=Math.round(t.width*k);o.height=Math.round(t.height*k);o.getContext('2d').drawImage(t,0,0,o.width,o.height);return o};
+ const a=fitK(col),b=nor?fitK(nor):null;return {src:a.getContext('2d').getImageData(0,0,a.width,a.height),normal:b?b.getContext('2d').getImageData(0,0,b.width,b.height):null}}
+async function handOpen(){if(cmp.on)closeSplit();if(typeof exOn!=='undefined'&&exOn)hG.visible=false;const g=handGrab();if(!g)return flash(L('تعذّر التقاط الصورة','Failed to capture view'));
+ hand.src=g.src;hand.normal=g.normal;modal('hand');handSync();handRun()}
+function handSync(){document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.classList.toggle('on',b.dataset.hs===hand.style))}
+function handRun(){if(!hand.src||!window.MC3D_HANDRENDER)return;$('hdInfo').textContent=L('جاري الرسم…','Drawing…');$('hdSave').disabled=$('hdSheet').disabled=true;
+ clearTimeout(hand.t);hand.t=setTimeout(()=>{const t0=performance.now();let r;try{r=MC3D_HANDRENDER.render(hand.src,hand.style,{seed:hand.seed,strength:+$('hdStr').value,normal:hand.normal})}catch(e){console.error(e);$('hdInfo').textContent=L('صار خطأ','Error');return}
+  const cv=$('hdCv');cv.width=r.width;cv.height=r.height;cv.getContext('2d').putImageData(new ImageData(r.data,r.width,r.height),0,0);
+  $('hdInfo').textContent=`${r.width}×${r.height} · ${((performance.now()-t0)/1000).toFixed(1)}s`;$('hdSave').disabled=$('hdSheet').disabled=false},30)}
+$('bHand').onclick=handOpen;
+document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.onclick=()=>{hand.style=b.dataset.hs;handSync();handRun()});
+$('hdStr').addEventListener('change',handRun);
+$('hdSeed').onclick=()=>{hand.seed=(hand.seed%997)+1;handRun()};
+const handName=()=>(hand.style==='watercolor'?L('ألوان مائية','Watercolour'):L('قلم رصاص','Pencil'));
+$('hdSave').onclick=async()=>{const cv=$('hdCv');const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;const name=`${curName} — ${handName()}.png`;
+ try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('hdSheet').onclick=()=>{const cv=$('hdCv');sPush();const it=addImgItem({data:cv.toDataURL('image/jpeg',.92),ar:cv.height/cv.width},null,handName());setSSel([it.id]);if(sheetOpen)renderSheet();
+ $('modal').style.display='none';flash(L('أُضيفت الرسمة إلى اللوحة ✓ — افتح اللوحة لترتيبها','Added to the sheet ✓'))};
+
 addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
 
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
