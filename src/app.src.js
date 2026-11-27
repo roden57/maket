@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -2197,6 +2197,43 @@ function handRun(){if(!hand.src||!window.MC3D_HANDRENDER)return;$('hdInfo').text
   const cv=$('hdCv');cv.width=r.width;cv.height=r.height;cv.getContext('2d').putImageData(new ImageData(r.data,r.width,r.height),0,0);
   $('hdInfo').textContent=`${r.width}×${r.height} · ${((performance.now()-t0)/1000).toFixed(1)}s`;$('hdSave').disabled=$('hdSheet').disabled=false},30)}
 $('bHand').onclick=handOpen;
+// ================= AI REALISTIC RENDER («رندر واقعي بالذكاء الاصطناعي», Google Gemini) =================
+// The student's own Gemini API key stays in this browser's localStorage only (never synced, never in the code or URL;
+// it goes only in the request header to Google). ai-render-logic.js builds the prompt / request and reads the reply.
+const ai={src:null,out:null,busy:false,ctl:null};
+const AIK='mc3d_gemini_key',aiKeyGet=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+function aiFill(){const A=window.MC3D_AIRENDER;if(!A)return;const opt=(id,o,cur)=>{$(id).innerHTML=Object.keys(o).map(k=>`<option value="${k}"${k===cur?' selected':''}>${o[k]}</option>`).join('')};
+ if(!$('aiModel').options.length)$('aiModel').innerHTML=A.MODELS.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');
+ if(!$('aiMat').options.length){opt('aiMat',{stone:'حجر جيري فاتح',brick:'طابوق بغدادي ومشربيات',concrete:'خرسانة بيضاء وكاسرات شمس',modern:'حجر وزعانف وزجاج معتم'},'stone');
+  opt('aiTime',{day:'نهار مشمس',golden:'عصرية (ضوء ذهبي)',dusk:'غروب وإنارة داخلية',night:'ليل'},'day');
+  opt('aiStyle',{photo:'صورة فوتوغرافية',competition:'رندر مسابقات',aerial:'لقطة درون جوية'},'photo')}
+ const k=aiKeyGet();$('aiKeyRow').style.display=k?'none':'flex';$('aiKeyOk').style.display=k?'flex':'none'}
+async function aiOpen(){if(cmp.on)closeSplit();const g=await grab();if(!g)return flash(L('تعذّر التقاط الصورة','Failed to capture view'));
+ ai.src=g;ai.out=null;modal('ai');aiFill();$('aiBefore').src=g.data;$('aiAfter').removeAttribute('src');$('aiAfterBox').classList.remove('has');aiState('')}
+function aiState(msg,err){$('aiMsg').textContent=msg||'';$('aiMsg').style.color=err?'#b91c1c':'';$('aiGo').disabled=ai.busy;$('aiSave').disabled=$('aiSheet').disabled=!ai.out;
+ $('aiGo').textContent=ai.busy?L('⏳ جاري التوليد… (لحد دقيقة)','⏳ Generating…'):(ai.out?L('🪄 ولّد مرة ثانية','🪄 Generate again'):L('🪄 ولّد الرندر','🪄 Generate'));$('aiStop').style.display=ai.busy?'':'none'}
+$('bAi').onclick=aiOpen;
+$('aiKeySave').onclick=()=>{const v=$('aiKey').value.trim();if(v.length<20)return flash(L('المفتاح قصير — انسخه كامل','Key looks too short'));try{localStorage.setItem(AIK,v)}catch(e){}$('aiKey').value='';aiFill();flash(L('✓ انحفظ المفتاح بهذا الجهاز بس','✓ Key saved on this device only'))};
+$('aiKeyDel').onclick=()=>{try{localStorage.removeItem(AIK)}catch(e){}aiFill();flash(L('انمسح المفتاح من هذا الجهاز','Key removed from this device'))};
+$('aiStop').onclick=()=>{if(ai.ctl)ai.ctl.abort()};
+$('aiGo').onclick=async()=>{const A=window.MC3D_AIRENDER,key=aiKeyGet();if(!A||!ai.src||ai.busy)return;if(!key){aiFill();return aiState(L('حط مفتاح Gemini أول','Add your Gemini key first'),true)}
+ const prompt=A.buildPrompt({material:$('aiMat').value,time:$('aiTime').value,style:$('aiStyle').value,extra:$('aiExtra').value});
+ const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=ai.src.data});
+ const body=A.buildRequest(ai.src.data,prompt,A.nearestAspect(im.width||4,im.height||3));
+ ai.busy=true;ai.ctl=new AbortController();const tm=setTimeout(()=>ai.ctl.abort(),150000);aiState(L('يرسل الصورة لـ Google…','Sending to Google…'));const t0=performance.now();
+ try{const res=await fetch(A.endpoint($('aiModel').value),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal:ai.ctl.signal});
+  let j=null;try{j=await res.json()}catch(e){}
+  if(!res.ok){const er=j&&j.error||{};throw Object.assign(new Error(er.message||res.statusText),{status:res.status,code:er.status})}
+  const r=A.parseResponse(j);ai.out=r.image;$('aiAfter').src=r.image;$('aiAfterBox').classList.add('has');
+  ai.busy=false;aiState(L(`✓ خلص بـ ${((performance.now()-t0)/1000).toFixed(0)} ثانية — الذكاء الاصطناعي ممكن يغيّر تفاصيل صغيرة، قارنه مع الأصل`,`✓ Done in ${((performance.now()-t0)/1000).toFixed(0)}s`))}
+ catch(e){ai.busy=false;aiState(e.name==='AbortError'?L('انلغى الطلب','Request cancelled'):A.errorText(e.status||0,e.code,e.message),true)}
+ finally{clearTimeout(tm);ai.ctl=null}};
+const aiName=()=>`${curName} — ${L('رندر واقعي','AI render')}`;
+$('aiSave').onclick=async()=>{if(!ai.out)return;const m=/^data:([^;]+)/.exec(ai.out),ext=m&&/jpe?g/.test(m[1])?'jpg':'png';const blob=await (await fetch(ai.out)).blob();
+ try{await DL.save({filename:aiName()+'.'+ext,data:blob});flash(L('حُفظ الملف ✓','Saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('aiSheet').onclick=()=>{if(!ai.out)return;const im=new Image();im.onload=()=>{sPush();const it=addImgItem({data:ai.out,ar:im.height/im.width},null,L('رندر واقعي','AI render'));setSSel([it.id]);if(sheetOpen)renderSheet();
+ $('modal').style.display='none';flash(L('أُضيف الرندر إلى اللوحة ✓','Added to the sheet ✓'))};im.src=ai.out};
+
 document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.onclick=()=>{hand.style=b.dataset.hs;handSync();handRun()});
 $('hdStr').addEventListener('change',handRun);
 $('hdSeed').onclick=()=>{hand.seed=(hand.seed%997)+1;handRun()};

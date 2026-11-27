@@ -2331,6 +2331,16 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .hd-view canvas{max-width:100%;height:auto;display:block}
 .hd-seg{display:flex;gap:4px}
 .hd-seg .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* AI render */
+.ai-key{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:6px;background:#f8fafc}
+.ai-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ai-pair figure{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#f8fafc;position:relative;min-height:160px;display:flex;flex-direction:column}
+.ai-pair figcaption{font-size:11.5px;padding:3px 8px;background:#fff;border-bottom:1px solid var(--line)}
+.ai-pair img{width:100%;height:auto;display:block;max-height:52vh;object-fit:contain}
+.ai-pair #aiAfterBox:not(.has) img{display:none}
+.ai-ph{flex:1;display:flex;align-items:center;justify-content:center;color:#94a3b8}
+.ai-pair #aiAfterBox.has .ai-ph{display:none}
+@media (max-width:640px){.ai-pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2604,6 +2614,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
             <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
           </div>
           <button class="big" id="bHand" style="width:100%"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي (قلم رصاص / ألوان مائية)</button>
+          <button class="big" id="bAi" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>رندر واقعي بالذكاء الاصطناعي (Gemini)</button>
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
         </div>
@@ -3706,6 +3717,25 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <div class="hd-view"><canvas id="hdCv" width="900" height="520"></canvas></div>
     <div class="hint" style="margin-top:6px">الرسمة تنعمل من الزاوية الحالية بالشاشة. للأوضح: اختار «أيزو» أو «عين» وخلّي الكتل بيضاء.</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="hdSave">💾 حفظ صورة PNG</button><button class="sm pri2" id="hdSheet">➕ أضف للوحة</button></div>
+  </div>
+  <div id="mAi" style="display:none;font-size:13px;width:min(960px,88vw);max-width:100%">
+    <div id="aiKeyRow" class="ai-key" style="display:none">
+      <span>🔑 مفتاح Gemini API:</span><input type="password" id="aiKey" autocomplete="off" placeholder="الصق المفتاح هنا" style="flex:1;min-width:180px">
+      <button class="sm pri2" id="aiKeySave">احفظ بجهازي</button>
+      <span class="hint">تسوّيه من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — ينحفظ بهذا المتصفح بس، ما ينرفع لا للسحابة ولا لـ GitHub.</span>
+    </div>
+    <div id="aiKeyOk" class="ai-key" style="display:none"><span>🔑 المفتاح محفوظ بهذا الجهاز</span><button class="sm" id="aiKeyDel">امسح المفتاح</button></div>
+    <div class="fld-grid" style="margin-top:8px">
+      <div class="fld-stack">الموديل <select id="aiModel"></select></div>
+      <div class="fld-stack">مواد الواجهات <select id="aiMat"></select></div>
+      <div class="fld-stack">الوقت والإضاءة <select id="aiTime"></select></div>
+      <div class="fld-stack">نوع الصورة <select id="aiStyle"></select></div>
+    </div>
+    <div class="fld-stack" style="margin-top:6px">طلب إضافي (عربي أو إنكليزي، اختياري) <input type="text" id="aiExtra" placeholder="مثلاً: نافورة بالساحة، أشجار نخيل أكثر، مدخل زجاجي…"></div>
+    <div class="ai-pair"><figure><figcaption>قبل (الماكيت)</figcaption><img id="aiBefore" alt=""></figure><figure id="aiAfterBox"><figcaption>بعد (رندر)</figcaption><img id="aiAfter" alt=""><div class="ai-ph">النتيجة تطلع هنا</div></figure></div>
+    <div class="hint" style="margin-top:4px">كل توليد يكلف تقريباً 4–15 سنت من رصيد Google حسب الموديل. الرندر يحافظ على الكتل والطوابق قدر الإمكان، بس الذكاء الاصطناعي ممكن يغيّر تفاصيل صغيرة.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span id="aiMsg" class="hint" style="flex:1"></span>
+      <button class="sm" id="aiStop" style="display:none">إلغاء</button><button class="sm" id="aiSave">💾 حفظ الصورة</button><button class="sm" id="aiSheet">➕ أضف للوحة</button><button class="sm pri2" id="aiGo">🪄 ولّد الرندر</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -6464,6 +6494,117 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
   function render(img, style, opts) { return style === 'watercolor' ? watercolor(img, opts) : pencil(img, opts); }
   return { render, pencil, watercolor, noise, blur1 };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_AIRENDER = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Realistic render of a massing view through the Google Gemini image models (the student's own API key, kept on his
+  // device only). The model gets the captured view + a prompt that pins the camera, massing and floor count, and returns
+  // an image. Pure request/response helpers here; the app does the fetch.
+
+  const MODELS = [
+    { id: 'gemini-3.1-flash-image', n: 'Nano Banana 2 (سريع)' },
+    { id: 'gemini-3-pro-image', n: 'Nano Banana Pro (أدق، أغلى)' },
+    { id: 'gemini-2.5-flash-image', n: 'Nano Banana (الأقدم)' },
+  ];
+  const MATERIALS = {
+    stone: 'warm beige limestone cladding with deep-set windows, typical of contemporary Baghdad institutional buildings',
+    brick: 'traditional yellow Baghdadi brick (taboug) with mashrabiya-inspired screens and shaded openings',
+    concrete: 'smooth white concrete with horizontal sun-shading louvers and recessed glazing',
+    modern: 'modern facades of light stone panels, vertical fins and tinted glazing in a hot-climate design',
+  };
+  const TIMES = {
+    day: 'bright clear midday sun with crisp shadows and a pale blue sky',
+    golden: 'warm late-afternoon golden-hour light with long shadows',
+    dusk: 'blue-hour dusk with warm interior lights glowing through the windows',
+    night: 'night scene, windows lit from inside, soft exterior lighting',
+  };
+  const STYLES = {
+    photo: 'a photorealistic architectural photograph',
+    competition: 'a high-end architectural competition rendering, photorealistic with subtle atmospheric depth',
+    aerial: 'a photorealistic aerial drone photograph',
+  };
+
+  function buildPrompt(o) {
+    const opt = o || {};
+    const parts = [
+      `Turn this screenshot of a 3D architectural massing model into ${STYLES[opt.style] || STYLES.photo}.`,
+      'Keep EXACTLY the same camera angle, framing, building masses, proportions, heights, number of floors (the horizontal lines mark floors), courtyards, setbacks and site layout. Do not add, remove, move or resize any building.',
+      `Facade materials: ${MATERIALS[opt.material] || MATERIALS.stone}.`,
+      `Lighting: ${TIMES[opt.time] || TIMES.day}.`,
+      'Setting: a medical educational and training centre in Bab al-Muadham, Baghdad, Iraq: hot dry climate, date palms and shade trees, paved plazas, people walking and some cars at realistic scale.',
+      'Grey context blocks are neighbouring buildings: render them as plain existing city buildings. Flat green areas are landscaping, blue areas are water, dark grey strips are roads.',
+      'No text, labels, logos or watermarks.',
+    ];
+    if (opt.extra && String(opt.extra).trim()) parts.push('Additional request from the architect: ' + String(opt.extra).trim());
+    return parts.join('\n');
+  }
+
+  /** strips a data: URL into {mime, b64} */
+  function splitDataUrl(url) {
+    const m = /^data:([^;,]+);base64,(.*)$/.exec(String(url || ''));
+    if (!m) throw new Error('not a base64 data URL');
+    return { mime: m[1], b64: m[2] };
+  }
+
+  function endpoint(model) { return 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model || MODELS[0].id) + ':generateContent'; }
+
+  function buildRequest(dataUrl, prompt, aspect) {
+    const img = splitDataUrl(dataUrl);
+    const body = {
+      contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: img.mime, data: img.b64 } }] }],
+      generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+    };
+    if (aspect) body.generationConfig.imageConfig = { aspectRatio: aspect };
+    return body;
+  }
+
+  /** nearest aspect ratio the image models accept */
+  function nearestAspect(w, h) {
+    const list = ['1:1', '4:3', '3:4', '3:2', '2:3', '16:9', '9:16', '5:4', '4:5', '21:9'], r = w / h;
+    let best = list[0], d = Infinity;
+    list.forEach(a => { const [x, y] = a.split(':').map(Number), e = Math.abs(Math.log(x / y / r)); if (e < d) { d = e; best = a; } });
+    return best;
+  }
+
+  /** {image:'data:…', text} or throws Error(message, {code}) */
+  function parseResponse(json) {
+    const j = json || {};
+    if (j.error) { const e = new Error(j.error.message || 'API error'); e.code = j.error.status || j.error.code; throw e; }
+    const fb = j.promptFeedback && j.promptFeedback.blockReason;
+    const c = (j.candidates || [])[0];
+    if (!c) { const e = new Error(fb ? 'blocked: ' + fb : 'empty response'); e.code = fb ? 'BLOCKED' : 'EMPTY'; throw e; }
+    const parts = (c.content && c.content.parts) || [];
+    let image = null, text = '';
+    parts.forEach(p => {
+      const d = p.inlineData || p.inline_data;
+      if (d && d.data && !image) image = 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data;
+      if (p.text) text += p.text;
+    });
+    if (!image) { const e = new Error(text || ('no image (' + (c.finishReason || 'unknown') + ')')); e.code = c.finishReason === 'SAFETY' || c.finishReason === 'IMAGE_SAFETY' ? 'BLOCKED' : 'NO_IMAGE'; throw e; }
+    return { image, text };
+  }
+
+  /** short Iraqi-Arabic explanation for an HTTP status / error code */
+  function errorText(status, code, msg) {
+    const c = String(code || ''), m = String(msg || '');
+    if (status === 400 && /API key|API_KEY/i.test(m)) return 'المفتاح غلط — انسخه من جديد من aistudio.google.com';
+    if (status === 401 || status === 403 || /PERMISSION_DENIED|UNAUTHENTICATED/.test(c)) return 'المفتاح مرفوض أو ما مفعّل عليه الدفع لهذا الموديل';
+    if (status === 404 || /NOT_FOUND/.test(c)) return 'اسم الموديل ما موجود — اختار موديل ثاني من القائمة';
+    if (status === 429 || /RESOURCE_EXHAUSTED/.test(c)) return 'وصلت حد الاستخدام أو الرصيد خلص — انتظر شوية أو شوف الفوترة';
+    if (status >= 500) return 'خوادم Google مشغولة هسه — جرّب بعد دقيقة';
+    if (c === 'BLOCKED') return 'Google رفض الصورة لسبب أمان — غيّر الوصف وجرّب';
+    if (c === 'NO_IMAGE' || c === 'EMPTY') return 'الموديل ما رجّع صورة — جرّب مرة ثانية';
+    return 'صار خطأ: ' + (m || c || status);
+  }
+
+  return { MODELS, MATERIALS, TIMES, STYLES, buildPrompt, buildRequest, parseResponse, errorText, endpoint, nearestAspect, splitDataUrl };
 });
 
 </script>
@@ -12181,7 +12322,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -13770,6 +13911,43 @@ function handRun(){if(!hand.src||!window.MC3D_HANDRENDER)return;$('hdInfo').text
   const cv=$('hdCv');cv.width=r.width;cv.height=r.height;cv.getContext('2d').putImageData(new ImageData(r.data,r.width,r.height),0,0);
   $('hdInfo').textContent=`${r.width}×${r.height} · ${((performance.now()-t0)/1000).toFixed(1)}s`;$('hdSave').disabled=$('hdSheet').disabled=false},30)}
 $('bHand').onclick=handOpen;
+// ================= AI REALISTIC RENDER («رندر واقعي بالذكاء الاصطناعي», Google Gemini) =================
+// The student's own Gemini API key stays in this browser's localStorage only (never synced, never in the code or URL;
+// it goes only in the request header to Google). ai-render-logic.js builds the prompt / request and reads the reply.
+const ai={src:null,out:null,busy:false,ctl:null};
+const AIK='mc3d_gemini_key',aiKeyGet=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+function aiFill(){const A=window.MC3D_AIRENDER;if(!A)return;const opt=(id,o,cur)=>{$(id).innerHTML=Object.keys(o).map(k=>`<option value="${k}"${k===cur?' selected':''}>${o[k]}</option>`).join('')};
+ if(!$('aiModel').options.length)$('aiModel').innerHTML=A.MODELS.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');
+ if(!$('aiMat').options.length){opt('aiMat',{stone:'حجر جيري فاتح',brick:'طابوق بغدادي ومشربيات',concrete:'خرسانة بيضاء وكاسرات شمس',modern:'حجر وزعانف وزجاج معتم'},'stone');
+  opt('aiTime',{day:'نهار مشمس',golden:'عصرية (ضوء ذهبي)',dusk:'غروب وإنارة داخلية',night:'ليل'},'day');
+  opt('aiStyle',{photo:'صورة فوتوغرافية',competition:'رندر مسابقات',aerial:'لقطة درون جوية'},'photo')}
+ const k=aiKeyGet();$('aiKeyRow').style.display=k?'none':'flex';$('aiKeyOk').style.display=k?'flex':'none'}
+async function aiOpen(){if(cmp.on)closeSplit();const g=await grab();if(!g)return flash(L('تعذّر التقاط الصورة','Failed to capture view'));
+ ai.src=g;ai.out=null;modal('ai');aiFill();$('aiBefore').src=g.data;$('aiAfter').removeAttribute('src');$('aiAfterBox').classList.remove('has');aiState('')}
+function aiState(msg,err){$('aiMsg').textContent=msg||'';$('aiMsg').style.color=err?'#b91c1c':'';$('aiGo').disabled=ai.busy;$('aiSave').disabled=$('aiSheet').disabled=!ai.out;
+ $('aiGo').textContent=ai.busy?L('⏳ جاري التوليد… (لحد دقيقة)','⏳ Generating…'):(ai.out?L('🪄 ولّد مرة ثانية','🪄 Generate again'):L('🪄 ولّد الرندر','🪄 Generate'));$('aiStop').style.display=ai.busy?'':'none'}
+$('bAi').onclick=aiOpen;
+$('aiKeySave').onclick=()=>{const v=$('aiKey').value.trim();if(v.length<20)return flash(L('المفتاح قصير — انسخه كامل','Key looks too short'));try{localStorage.setItem(AIK,v)}catch(e){}$('aiKey').value='';aiFill();flash(L('✓ انحفظ المفتاح بهذا الجهاز بس','✓ Key saved on this device only'))};
+$('aiKeyDel').onclick=()=>{try{localStorage.removeItem(AIK)}catch(e){}aiFill();flash(L('انمسح المفتاح من هذا الجهاز','Key removed from this device'))};
+$('aiStop').onclick=()=>{if(ai.ctl)ai.ctl.abort()};
+$('aiGo').onclick=async()=>{const A=window.MC3D_AIRENDER,key=aiKeyGet();if(!A||!ai.src||ai.busy)return;if(!key){aiFill();return aiState(L('حط مفتاح Gemini أول','Add your Gemini key first'),true)}
+ const prompt=A.buildPrompt({material:$('aiMat').value,time:$('aiTime').value,style:$('aiStyle').value,extra:$('aiExtra').value});
+ const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=ai.src.data});
+ const body=A.buildRequest(ai.src.data,prompt,A.nearestAspect(im.width||4,im.height||3));
+ ai.busy=true;ai.ctl=new AbortController();const tm=setTimeout(()=>ai.ctl.abort(),150000);aiState(L('يرسل الصورة لـ Google…','Sending to Google…'));const t0=performance.now();
+ try{const res=await fetch(A.endpoint($('aiModel').value),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal:ai.ctl.signal});
+  let j=null;try{j=await res.json()}catch(e){}
+  if(!res.ok){const er=j&&j.error||{};throw Object.assign(new Error(er.message||res.statusText),{status:res.status,code:er.status})}
+  const r=A.parseResponse(j);ai.out=r.image;$('aiAfter').src=r.image;$('aiAfterBox').classList.add('has');
+  ai.busy=false;aiState(L(`✓ خلص بـ ${((performance.now()-t0)/1000).toFixed(0)} ثانية — الذكاء الاصطناعي ممكن يغيّر تفاصيل صغيرة، قارنه مع الأصل`,`✓ Done in ${((performance.now()-t0)/1000).toFixed(0)}s`))}
+ catch(e){ai.busy=false;aiState(e.name==='AbortError'?L('انلغى الطلب','Request cancelled'):A.errorText(e.status||0,e.code,e.message),true)}
+ finally{clearTimeout(tm);ai.ctl=null}};
+const aiName=()=>`${curName} — ${L('رندر واقعي','AI render')}`;
+$('aiSave').onclick=async()=>{if(!ai.out)return;const m=/^data:([^;]+)/.exec(ai.out),ext=m&&/jpe?g/.test(m[1])?'jpg':'png';const blob=await (await fetch(ai.out)).blob();
+ try{await DL.save({filename:aiName()+'.'+ext,data:blob});flash(L('حُفظ الملف ✓','Saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('aiSheet').onclick=()=>{if(!ai.out)return;const im=new Image();im.onload=()=>{sPush();const it=addImgItem({data:ai.out,ar:im.height/im.width},null,L('رندر واقعي','AI render'));setSSel([it.id]);if(sheetOpen)renderSheet();
+ $('modal').style.display='none';flash(L('أُضيف الرندر إلى اللوحة ✓','Added to the sheet ✓'))};im.src=ai.out};
+
 document.querySelectorAll('#mHand [data-hs]').forEach(b=>b.onclick=()=>{hand.style=b.dataset.hs;handSync();handRun()});
 $('hdStr').addEventListener('change',handRun);
 $('hdSeed').onclick=()=>{hand.seed=(hand.seed%997)+1;handRun()};
