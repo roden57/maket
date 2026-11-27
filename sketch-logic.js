@@ -144,10 +144,17 @@
         const r = roundTo((mr.w + mr.d) / 4, grid / 2 || 0);
         return [{ kind: 'circle', cx: r2(mr.cx), cz: r2(mr.cz), r: r2(r), w: r2(2 * r), d: r2(2 * r), rot: 0 }];
       }
-      const na = normAngle(mr.ang * 180 / Math.PI, snapDeg);
-      let w = roundTo(mr.w, grid), d = roundTo(mr.d, grid);
+      // ovals: orientation from the principal axis (the tightest box of an ellipse can sit at any angle)
+      let sxx = 0, szz = 0, sxz = 0;
+      ring.forEach(([x, z]) => { const dx = x - cx, dz = z - cz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; });
+      const pa = 0.5 * Math.atan2(2 * sxz, sxx - szz), pc = Math.cos(pa), ps = Math.sin(pa);
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      ring.forEach(([x, z]) => { const u = (x - cx) * pc + (z - cz) * ps, v = -(x - cx) * ps + (z - cz) * pc; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+      const ecx = cx + ((u0 + u1) / 2) * pc - ((v0 + v1) / 2) * ps, ecz = cz + ((u0 + u1) / 2) * ps + ((v0 + v1) / 2) * pc;
+      const na = normAngle(pa * 180 / Math.PI, snapDeg);
+      let w = roundTo(u1 - u0, grid), d = roundTo(v1 - v0, grid);
       if (na.swap) [w, d] = [d, w];
-      return [{ kind: 'circle', cx: r2(mr.cx), cz: r2(mr.cz), r: r2((w + d) / 4), w: r2(w), d: r2(d), rot: r2(na.a) }];
+      return [{ kind: 'circle', cx: r2(ecx), cz: r2(ecz), r: r2((w + d) / 4), w: r2(w), d: r2(d), rot: r2(na.a) }];
     }
     if (rectness > 0.86 && S.length <= 6) {
       const na = normAngle(mr.ang * 180 / Math.PI, snapDeg);

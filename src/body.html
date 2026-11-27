@@ -1138,6 +1138,7 @@
           <button class="big" id="bSketchFree"><i><svg class="ic"><use href="#i-pencil"/></svg></i>ارسم بإيدك على الأرض</button>
           <div class="hint">ارسم بالماوس أو القلم: <b>شكل مسكّر</b> يصير كتلة بنفس شكله (مستطيل، دائرة، مضلع) وزواياه تتعدّل، و<b>خط مفتوح</b> يصير جناح. الطوابق والمادة من الإعدادات تحت. Ctrl+Z للتراجع.</div>
           <div class="fld"><span class="fld-lbl">عرض الجناح (للخط المفتوح) م</span><input type="number" id="skBarW" value="12" min="3" max="60" step="1"></div>
+          <button class="big" id="bSkImg"><i><svg class="ic"><use href="#i-camera"/></svg></i>من صورة سكيج ورقي</button>
         </div>
       </div>
       <div class="grp">
@@ -1331,6 +1332,18 @@
   <div id="mKeys" style="display:none;font-size:13px;width:min(640px,84vw)">
     <div class="hint" style="margin-bottom:8px">الاختصارات تشتغل حتى إذا لوحة المفاتيح عربية. اضغط <kbd>?</kbd> بأي وقت حتى تفتح هالنافذة.</div>
     <div id="keysBody" class="keys-grid"></div>
+  </div>
+  <div id="mSkImg" style="display:none;font-size:13px;width:min(760px,92vw)">
+    <div class="hint" style="margin-bottom:8px">صوّر سكيجك (من فوق، والضوء متساوي) أو ارفع صورته. كل شكل <b>مسكّر</b> يصير كتلة، والشكل المرسوم <b>داخل</b> شكل ثاني يصير فناء. الكتابة وخطوط الأبعاد تنهمل. الشمال لفوك بالصورة.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="sm pri2" style="cursor:pointer">📷 اختيار / تصوير صورة<input type="file" id="siFile" accept="image/*" capture="environment" style="display:none"></label><span class="hint" id="siInfo"></span></div>
+    <div class="si-view"><canvas id="siCv" width="720" height="420"></canvas></div>
+    <div class="fld-grid" style="margin-top:8px">
+      <div class="fld-stack">حساسية الخطوط (أكثر = يلقط الخطوط الخفيفة) <input type="range" id="siSens" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="fld-stack">عرض الرسم كله على الأرض (م) <input type="number" id="siW" min="5" max="1000" step="1"></div>
+      <div class="fld-stack">الطوابق <input type="number" id="siF" min="1" max="60" step="1"></div>
+      <div class="fld-stack"><label class="fm-chk" style="margin-top:18px"><input type="checkbox" id="siPaper"> الرسم مالي الصورة لحافاتها (لا تتجاهل الإطار الكبير)</label></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm pri2" id="siGo" disabled>إضافة الكتل</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

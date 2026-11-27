@@ -71,3 +71,12 @@ test('tiny scribbles are ignored', () => {
   assert.deepEqual(SK.recognize([[0, 0], [1, 0.5], [0.5, 1]], {}), []);
   assert.deepEqual(SK.recognize([], {}), []);
 });
+
+test('a wobbly oval drawn straight stays straight; a tilted one keeps its tilt', () => {
+  let sd = 5; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 - .5; };
+  const oval = deg => { const a0 = deg * Math.PI / 180; return Array.from({ length: 61 }, (_, i) => { const a = i / 60 * Math.PI * 2, x = Math.cos(a) * 18 + rnd() * .4, z = Math.sin(a) * 11 + rnd() * .4; return [x * Math.cos(a0) - z * Math.sin(a0), x * Math.sin(a0) + z * Math.cos(a0)]; }); };
+  const st = SK.recognize(oval(0), { grid: 1 })[0];
+  assert.equal(st.kind, 'circle'); assert.equal(st.rot, 0); near(st.w, 36, 1.5); near(st.d, 22, 1.5);
+  const tl = SK.recognize(oval(30), { grid: 1 })[0];
+  near(Math.abs(tl.rot), 30, 3);
+});

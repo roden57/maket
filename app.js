@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -2160,6 +2160,46 @@ function skFinish(P){if(!window.MC3D_SKETCH)return;const R=MC3D_SKETCH.recognize
 addEventListener('pointermove',e=>{if(!sk.pts)return;const p=gpt(e);if(!p)return;const l=sk.pts[sk.pts.length-1];if(Math.hypot(p.x-l[0],p.z-l[1])>.3){sk.pts.push([p.x,p.z]);skDraw()}},true);
 addEventListener('pointerup',e=>{if(!sk.pts)return;e.stopImmediatePropagation();const P=sk.pts;sk.pts=null;skLine.visible=false;O.enabled=true;down=null;skFinish(P)},true);
 $('bSketchFree').onclick=()=>skSet(!sk.on);
+
+// ================= SKETCH PHOTO → MASSES (draw tab «من صورة سكيج») =================
+// Closed shapes in a photo of a paper sketch become masses (sketch-image-logic.js finds them, sketch-logic.js reads
+// each one as rectangle / circle / polygon). A shape inside another becomes that mass's courtyard (b.form.court) or a
+// green courtyard block. North is up in the photo. Scale: the user sets the drawing's overall width in metres.
+const skImg={img:null,data:null,res:null,t:null};
+function siOpen(){modal('skimg');if(!$('siW').value)$('siW').value=Math.round((state.site.w||100)*0.7);$('siF').value=Math.max(1,parseInt($('dF').value)||2);siDraw()}
+$('bSkImg').onclick=siOpen;
+$('siFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{
+  const k=Math.min(1,1000/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+  skImg.img=cv;skImg.data=g.getImageData(0,0,cv.width,cv.height);siRun()};im.src=rd.result};rd.readAsDataURL(f)};
+function siRun(){if(!skImg.data||!window.MC3D_SKIMG)return;$('siInfo').textContent=L('جاري التحليل…','Analysing…');
+ setTimeout(()=>{try{skImg.res=MC3D_SKIMG.detect(skImg.data,{sensitivity:+$('siSens').value,keepPaper:$('siPaper').checked})}catch(e){skImg.res=null}siDraw()},20)}
+['siSens','siPaper'].forEach(id=>$(id).addEventListener('change',()=>{clearTimeout(skImg.t);skImg.t=setTimeout(siRun,120)}));
+$('siSens').addEventListener('input',()=>{clearTimeout(skImg.t);skImg.t=setTimeout(siRun,250)});
+function siDraw(){const cv=$('siCv'),g=cv.getContext('2d');g.fillStyle='#f8fafc';g.fillRect(0,0,cv.width,cv.height);const R=skImg.res;
+ if(!skImg.img){g.fillStyle='#94a3b8';g.font='15px "IBM Plex Sans Arabic",Tajawal,sans-serif';g.textAlign='center';g.fillText(L('اختار صورة السكيج حتى تبين هنا','Pick a sketch photo to see it here'),cv.width/2,cv.height/2);$('siGo').disabled=true;return}
+ const im=skImg.img,k=Math.min(cv.width/im.width,cv.height/im.height),ox=(cv.width-im.width*k)/2,oy=(cv.height-im.height*k)/2;
+ g.globalAlpha=.55;g.drawImage(im,ox,oy,im.width*k,im.height*k);g.globalAlpha=1;
+ const outer=R?R.shapes.filter(s=>s.holeOf<0):[],holes=R?R.shapes.filter(s=>s.holeOf>=0):[];
+ const path=s=>{g.beginPath();s.contour.forEach(([x,y],i)=>i?g.lineTo(ox+x*k,oy+y*k):g.moveTo(ox+x*k,oy+y*k));g.closePath()};
+ outer.forEach((s,i)=>{path(s);g.fillStyle='rgba(37,99,235,.28)';g.fill();g.strokeStyle='#1d4ed8';g.lineWidth=2;g.stroke();
+  g.fillStyle='#1e3a8a';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(String(i+1),ox+s.cx*k,oy+s.cy*k+5)});
+ holes.forEach(s=>{path(s);g.fillStyle='rgba(22,163,74,.35)';g.fill();g.setLineDash([5,4]);g.strokeStyle='#15803d';g.lineWidth=2;g.stroke();g.setLineDash([])});
+ const n=outer.length;$('siGo').disabled=!n;$('siGo').textContent=n?L(`إضافة ${n} كتلة`,`Add ${n} mass(es)`)+(holes.length?L(` + ${holes.length} فناء`,` + ${holes.length} court(s)`):''):L('إضافة الكتل','Add masses');
+ $('siInfo').textContent=R?(n?L(`لكيت ${n} شكل مسكّر${holes.length?` و${holes.length} فناء`:''}`,`Found ${n} closed shape(s)${holes.length?` and ${holes.length} court(s)`:''}`):L('ما لكيت أشكال مسكّرة — زيد الحساسية أو صوّر أوضح','No closed shapes — raise sensitivity or retake the photo')):''}
+$('siGo').onclick=()=>{const R=skImg.res;if(!R||!window.MC3D_SKETCH)return;const E=MC3D_SKIMG.extent(R.shapes);if(!E||E.w<2)return;
+ const wM=Math.max(5,+$('siW').value||70),k=wM/E.w,floors=Math.max(1,parseInt($('siF').value)||1),toScene=([x,y])=>[(x-E.cx)*k,(y-E.cy)*k];
+ const read=s=>{const pts=s.contour.map(toScene);pts.push(pts[0].slice());return MC3D_SKETCH.recognize(pts,{grid:snapStep,minSize:2,snapDeg:8,barWidth:12}).find(r=>r.kind!=='bar')};
+ snap(true);const start=state.blocks.length,made={};let courts=0,greens=0;
+ R.shapes.forEach((s,i)=>{if(s.holeOf>=0)return;const r=read(s);if(!r)return;const b=norm(skToBlock(r));b.f=floors;b.name=L('سكيج','Sketch')+' '+(state.blocks.length+1);state.blocks.push(b);made[i]=b});
+ R.shapes.forEach(s=>{if(s.holeOf<0)return;const r=read(s);if(!r)return;const par=made[s.holeOf];
+  if(par&&par.shape==='box'&&r.kind==='rect'){const a=(par.rot||0)*Math.PI/180,dx=r.cx-par.x,dz=r.cz-par.z,lx=dx*Math.cos(a)+dz*Math.sin(a),lz=-dx*Math.sin(a)+dz*Math.cos(a);
+   let w=r.w,d=r.d;const dr=Math.abs((((r.rot-(par.rot||0))%180)+180)%180-90);if(dr<20)[w,d]=[d,w];
+   par.form=Object.assign({},par.form||{},{court:{w:+w.toFixed(2),d:+d.toFixed(2),ox:+lx.toFixed(2),oz:+lz.toFixed(2),f0:0}});courts++}
+  else{const gb=norm(skToBlock(r));Object.assign(gb,{mat:'green',fn:'',f:1,name:L('فناء','Courtyard')});state.blocks.push(gb);greens++}});
+ ensureIds(state);const added=state.blocks.length-start;if(!added){flash(L('ما انضافت كتل','Nothing added'));return}
+ selSet=new Set(Array.from({length:added},(_,i)=>start+i));sel=start;$('modal').style.display='none';refresh();view('top');
+ flash(L(`✓ انضافت ${added} كتلة من السكيج${courts?` (${courts} بيها فناء)`:''} — عدّل الأبعاد أو Ctrl+Z للتراجع`,`✓ Added ${added} mass(es) from the sketch — Ctrl+Z to undo`))};
 
 // ================= EXPORT 3D (OBJ + DAE in ZIP) =================
 const scriptP={};function loadScript(src){if(!scriptP[src])scriptP[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>{delete scriptP[src];rej()};document.head.appendChild(s)});return scriptP[src]}

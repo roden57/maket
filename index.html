@@ -2312,6 +2312,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 #cmpOv .cp-s b{font-family:var(--font-mono);color:var(--ink)}
 #cmpBar{position:absolute;bottom:14px;right:14px;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 2px 10px rgba(15,23,42,.12);pointer-events:auto;font-size:12px;white-space:nowrap}
 #cmpBar .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* sketch photo → masses */
+.si-view{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:#f8fafc;display:flex;justify-content:center;overflow:hidden}
+.si-view canvas{max-width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -3455,6 +3458,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           <button class="big" id="bSketchFree"><i><svg class="ic"><use href="#i-pencil"/></svg></i>ارسم بإيدك على الأرض</button>
           <div class="hint">ارسم بالماوس أو القلم: <b>شكل مسكّر</b> يصير كتلة بنفس شكله (مستطيل، دائرة، مضلع) وزواياه تتعدّل، و<b>خط مفتوح</b> يصير جناح. الطوابق والمادة من الإعدادات تحت. Ctrl+Z للتراجع.</div>
           <div class="fld"><span class="fld-lbl">عرض الجناح (للخط المفتوح) م</span><input type="number" id="skBarW" value="12" min="3" max="60" step="1"></div>
+          <button class="big" id="bSkImg"><i><svg class="ic"><use href="#i-camera"/></svg></i>من صورة سكيج ورقي</button>
         </div>
       </div>
       <div class="grp">
@@ -3649,6 +3653,18 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <div class="hint" style="margin-bottom:8px">الاختصارات تشتغل حتى إذا لوحة المفاتيح عربية. اضغط <kbd>?</kbd> بأي وقت حتى تفتح هالنافذة.</div>
     <div id="keysBody" class="keys-grid"></div>
   </div>
+  <div id="mSkImg" style="display:none;font-size:13px;width:min(760px,92vw)">
+    <div class="hint" style="margin-bottom:8px">صوّر سكيجك (من فوق، والضوء متساوي) أو ارفع صورته. كل شكل <b>مسكّر</b> يصير كتلة، والشكل المرسوم <b>داخل</b> شكل ثاني يصير فناء. الكتابة وخطوط الأبعاد تنهمل. الشمال لفوك بالصورة.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="sm pri2" style="cursor:pointer">📷 اختيار / تصوير صورة<input type="file" id="siFile" accept="image/*" capture="environment" style="display:none"></label><span class="hint" id="siInfo"></span></div>
+    <div class="si-view"><canvas id="siCv" width="720" height="420"></canvas></div>
+    <div class="fld-grid" style="margin-top:8px">
+      <div class="fld-stack">حساسية الخطوط (أكثر = يلقط الخطوط الخفيفة) <input type="range" id="siSens" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="fld-stack">عرض الرسم كله على الأرض (م) <input type="number" id="siW" min="5" max="1000" step="1"></div>
+      <div class="fld-stack">الطوابق <input type="number" id="siF" min="1" max="60" step="1"></div>
+      <div class="fld-stack"><label class="fm-chk" style="margin-top:18px"><input type="checkbox" id="siPaper"> الرسم مالي الصورة لحافاتها (لا تتجاهل الإطار الكبير)</label></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm pri2" id="siGo" disabled>إضافة الكتل</button></div>
+  </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
     <div class="hint" style="margin-bottom:8px">احفظ تصاميمك ولوحاتك وروابط المراجعة وملاحظاتها في حسابك الشخصي للوصول إليها من أي جهاز.</div>
@@ -3705,27 +3721,28 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="form-ops-logic.js?v=1795791700"></script>
-<script src="context-logic.js?v=1795791700"></script>
-<script src="wind-logic.js?v=1795791700"></script>
-<script src="plan2d-logic.js?v=1795791700"></script>
-<script src="sketch-logic.js?v=1795791700"></script>
-<script src="areas-logic.js?v=1795791700"></script>
-<script src="shadow-heatmap-logic.js?v=1795791700"></script>
-<script src="section-logic.js?v=1795791700"></script>
-<script src="site-logic.js?v=1795791700"></script>
-<script src="facade-logic.js?v=1795791700"></script>
-<script src="mass-logic.js?v=1795791700"></script>
-<script src="analysis-studio-logic.js?v=1795791700"></script>
-<script src="code-check-logic.js?v=1795791700"></script>
-<script src="massing-anim-logic.js?v=1795791700"></script>
-<script src="spatial-program-logic.js?v=1795791700"></script>
-<script src="snap-guides-logic.js?v=1795791700"></script>
-<script src="i18n.js?v=1795791700"></script>
-<script src="occupancy-chart.js?v=1795791700"></script>
-<script src="unsaved-logic.js?v=1795791700"></script>
+<script src="form-ops-logic.js?v=1795792062"></script>
+<script src="context-logic.js?v=1795792062"></script>
+<script src="wind-logic.js?v=1795792062"></script>
+<script src="plan2d-logic.js?v=1795792062"></script>
+<script src="sketch-logic.js?v=1795792062"></script>
+<script src="sketch-image-logic.js?v=1795792062"></script>
+<script src="areas-logic.js?v=1795792062"></script>
+<script src="shadow-heatmap-logic.js?v=1795792062"></script>
+<script src="section-logic.js?v=1795792062"></script>
+<script src="site-logic.js?v=1795792062"></script>
+<script src="facade-logic.js?v=1795792062"></script>
+<script src="mass-logic.js?v=1795792062"></script>
+<script src="analysis-studio-logic.js?v=1795792062"></script>
+<script src="code-check-logic.js?v=1795792062"></script>
+<script src="massing-anim-logic.js?v=1795792062"></script>
+<script src="spatial-program-logic.js?v=1795792062"></script>
+<script src="snap-guides-logic.js?v=1795792062"></script>
+<script src="i18n.js?v=1795792062"></script>
+<script src="occupancy-chart.js?v=1795792062"></script>
+<script src="unsaved-logic.js?v=1795792062"></script>
 <script>
-(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795791700';document.body.appendChild(s)}
+(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795792062';document.body.appendChild(s)}
 if(!q)return go();var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#0f172a;z-index:99;font:600 16px "IBM Plex Sans Arabic",Tajawal,sans-serif';ov.textContent=(window.L?L('جارٍ فتح التصميم…','Opening design…'):'جارٍ فتح التصميم…');document.body.appendChild(ov);
 fetch('https://kwoftzpxtytcgahsgjro.supabase.co/rest/v1/reviews?select=*&id=eq.'+encodeURIComponent(q),{headers:{apikey:'sb_publishable_YHx-GmgyEdNhCqhf98Ds2w_oCZAMMDp'}}).then(function(r){return r.json()}).then(function(j){if(j&&j[0])window.MC3D_REVIEW={name:j[0].name,st:j[0].st,key:q,remote:true};else alert((window.L?L('هذا الرابط غير صالح — يُرجى التحقق من الرابط','Invalid review link — please check the URL'):'هذا الرابط غير صالح — يُرجى التحقق من الرابط'))}).catch(function(){alert((window.L?L('تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت','Unable to open design — check your internet connection'):'تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت'))}).then(function(){ov.remove();go()})})();
 </script>
