@@ -2111,10 +2111,10 @@ function cmpLayout(){const ov=$('cmpOv'),n=cmp.n;cmp.panes.forEach(p=>{if(p.ctl)
  ov.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>cmpSetN(+b.dataset.cn));$('cmpX').onclick=closeSplit;
  $('cmpLink').onclick=()=>{cmp.link=!cmp.link;tg('cmpLink',cmp.link);if(cmp.link&&cmp.panes[0])cmpLinkFrom(cmp.panes[0]);flash(cmp.link?L('الحركة مربوطة: كل الشاشات بنفس الزاوية','Views linked'):L('كل شاشة تتحرك لوحدها','Each view moves on its own'))};
  for(let i=0;i<n;i++)cmpLabel(i)}
-function cmpSetN(n){const names=Object.keys(designs);if(!names.includes(curName))names.unshift(curName);n=Math.max(2,Math.min(4,n));
+function cmpSetN(n){let names=Object.keys(designs);if(!names.includes(curName))names.unshift(curName);if(cmp.pref)names=cmp.pref.filter(k=>names.includes(k)).concat(names.filter(k=>!cmp.pref.includes(k)));n=Math.max(2,Math.min(4,n));
  while(cmp.panes.length<n){const used=new Set(cmp.panes.map(p=>p&&p.name));const nm=names.find(k=>!used.has(k))||names[cmp.panes.length%names.length];const p=cmpBuild(nm);if(!p)break;cmp.panes.push(p)}
  while(cmp.panes.length>n){const p=cmp.panes.pop();if(p){if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)}}cmp.n=n;cmpLayout();view('iso',0)}
-function openSplit(){const names=Object.keys(designs).filter(k=>k!==curName);if(!names.length)return flash(L('تحتاج تصميمين محفوظين على الأقل للمقارنة','Save at least two designs to compare'));
+function openSplit(pref){cmp.pref=Array.isArray(pref)?pref:null;const names=Object.keys(designs).filter(k=>k!==curName);if(!names.length)return flash(L('تحتاج تصميمين محفوظين على الأقل للمقارنة','Save at least two designs to compare'));
  if(typeof setTool==='function')setTool('select');clearSel();refresh();designs[curName]=clone(state);
  cmp.on=true;cmp.panes=[];tg('tCmp',true);['names','pins','lab'].forEach(id=>{const e=$(id);if(e)e.style.visibility='hidden'});
  // full screen: hide the right panel while comparing, bring it back on exit
@@ -2138,6 +2138,51 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
 addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
+// ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
+// solar-opt-logic.js searches orientation / small turns / floor moves that lower the direct summer sun on the walls
+// (shadow rays shared with the annual shadow map). The result is saved as a new design and shown in the split compare.
+const SO_FACE={N:'شمال',E:'شرق',S:'جنوب',W:'غرب'};
+function soMovable(b){return !!b&&!b.hidden&&!b.lock&&counts(b)&&!isFlat(b)&&!isProp(b)&&b.mat!=='context'&&b.shape!=='riwaq'}
+function soPrisms(B){const out=[];B.forEach((b,i)=>{if(!soMovable(b))return;const y0=+b.y0||0;
+ if(hasForm(b)){MC3D_FORM.prisms(b,state.fh).forEach(p=>out.push({bi:i,y0:p.y0,y1:p.yWall||p.y1,rings:p.rings}));return}
+ out.push({bi:i,y0,y1:y0+Math.max(1,+b.f||1)*state.fh,rings:footprint(b)})});return out}
+let soBusy=false;
+$('bSolOpt').onclick=async()=>{if(soBusy||!window.MC3D_SOLAROPT)return;
+ const B=clone(state.blocks),mv=B.map((b,i)=>i).filter(i=>soMovable(B[i]));
+ if(!mv.length)return flash(L('ما اكو كتل مباني تتحرك (الكتل المقفولة والجيران تبقى بمكانها)','No movable building masses'));
+ const modes={orient:$('soOrient').checked,turn:$('soTurn').checked,floors:$('soFloors').checked};
+ if(!modes.orient&&!modes.turn&&!modes.floors)return flash(L('اختار شي واحد على الأقل يتغيّر','Pick at least one option'));
+ const grp=B.map((b,i)=>i).filter(i=>{const x=B[i];return x&&!x.hidden&&!x.lock&&x.mat!=='context'});
+ soBusy=true;const btn=$('bSolOpt');btn.disabled=true;$('soBar').style.display='block';$('soInfo').style.display='none';
+ const T={orient:L('يجرب توجيه المشروع…','Trying orientations…'),turn:L('يلف الكتل وحدة وحدة…','Turning masses…'),floors:L('ينقل طوابق…','Moving floors…'),done:L('خلص','Done')};
+ let last=0;const t0=performance.now();
+ try{
+  const r=await MC3D_SOLAROPT.optimize(B,{fh:state.fh,site:state.site,movable:mv,group:grp,modes,winterWeight:$('soWinter').checked?0.25:0,spacing:2,
+   prismsOf:soPrisms,outlineOf:b=>footprint(b)[0],floorArea:b=>areaOf(b),gfaOf:b=>gfaOf(b),canFloors:b=>!(b.form&&(b.form.steps||b.form.roof)),
+   onProgress:async(f,t)=>{$('soBarI').style.width=Math.round(f*100)+'%';$('soBtnT').textContent=T[t]||'';
+    if(performance.now()-last>40){last=performance.now();await new Promise(res=>setTimeout(res,0))}}});
+  const red=r.before.summer>0?(1-r.after.summer/r.before.summer)*100:0;
+  const nTurn=new Set(r.changes.filter(c=>c.k==='turn').map(c=>c.i)).size,orient=r.changes.find(c=>c.k==='orient'),nFl=r.changes.filter(c=>c.k==='floor').length;
+  const rows=['N','E','S','W'].map(k=>{const a=r.before.byFace[k],b=r.after.byFace[k],p=a>0?Math.round((b/a-1)*100):0;
+   return `<span>${SO_FACE[k]}</span><b>${Math.round(a/Math.max(1e-9,r.before.summer)*100)}%</b><b style="color:${p<=0?'#15803d':'#b91c1c'}">${p>0?'+':''}${p}%</b>`}).join('');
+  const what=[orient?L(`توجيه المشروع ${orient.a>0?'+':''}${orient.a}°`,`Project turned ${orient.a}°`):'',nTurn?L(`${nTurn} كتلة انلفّت`,`${nTurn} mass(es) turned`):'',
+   nFl?L(`${nFl} طابق انتقل (المساحة ${Math.round(r.gfaBefore)}→${Math.round(r.gfaAfter)} م²)`,`${nFl} floor(s) moved`):''].filter(Boolean).join(' · ');
+  let html=`<div>${L('شمس الصيف المباشر على الواجهات','Summer direct sun on walls')}</div><div class="so-big">${red>0.05?'−':''}${Math.max(0,red).toFixed(1)}%</div>`+
+   `<div class="so-res"><span></span><span>${L('حصة الواجهة قبل','share before')}</span><span>${L('التغيير','change')}</span>${rows}</div>`+
+   `<div class="hint" style="margin-top:6px">${what||L('ما لكيت تحسين يستاهل — التصميم الحالي زين للشمس','No worthwhile improvement found')}</div>`+
+   `<div class="hint" style="font-size:10.5px">${L('قيم نسبية للمقارنة (مو kWh) · ','Relative values · ')}${((performance.now()-t0)/1000).toFixed(1)}s</div>`;
+  if(r.changes.length&&red>0.5){
+   designs[curName]=clone(state);const nm=uniq(curName.replace(/ — محسّن.*$/,'')+L(' — محسّن',' — optimised'));
+   const ns=clone(state);ns.blocks=r.blocks;delete ns.main;designs[nm]=normState(ns);LS.set('mc3d_designs',designs);fillDesigns();$('dsel').value=curName;
+   if(typeof cloudSoon==='function')cloudSoon();
+   html+=`<div style="margin-top:6px">${L('انحفظ تصميم جديد:','Saved as:')} <b>${nm.replace(/</g,'&lt;')}</b></div><button class="sm pri2" id="soCmp" style="margin-top:4px">${L('قارن قبل / بعد','Compare before / after')}</button>`;
+   $('soInfo').innerHTML=html;$('soInfo').style.display='block';
+   const go=()=>{if(cmp.on)closeSplit();openSplit([curName,nm])};$('soCmp').onclick=go;go();
+   flash(L(`☀ قلّ شمس الصيف على الواجهات ${red.toFixed(1)}% — انحفظ «${nm}» وانفتحت المقارنة`,`☀ Summer wall sun −${red.toFixed(1)}% — saved "${nm}"`))
+  }else{$('soInfo').innerHTML=html;$('soInfo').style.display='block';flash(L('ما لكيت تحسين يستاهل','No worthwhile improvement'))}
+ }catch(e){console.error(e);flash(L('صار خطأ بالتحسين','Optimiser error'))}
+ finally{soBusy=false;btn.disabled=false;$('soBtnT').textContent=L('ابدأ التحسين','Start optimising');$('soBar').style.display='none'}};
+
 
 // ================= FREEHAND SKETCH → MASSES (draw tab «رسم حر») =================
 // While on, a stroke drawn on the ground is recognised (sketch-logic.js): closed → rectangle / circle / squared-up polygon,

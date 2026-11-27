@@ -696,6 +696,8 @@
     sunDirectionVector,
     getAnnualSunSamples,
     computeAnnualShadowHeatmap,
+    prepareBlock,
+    rayHitsBlock,
     sampleColorRamp,
     probeHeatmapAt,
     rampCssGradient
