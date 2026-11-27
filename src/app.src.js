@@ -332,7 +332,7 @@ function makeBlock(b,i){const h=bh(b);const grp=new THREE.Group();const isSel=se
  grp.rotation.y=-((b.shape==='riwaq'?0:rotOf(b))+(b.rot||0))*Math.PI/180;
  pick.userData.i=i;grp.position.set(b.x,b.y0+h/2,b.z);return [grp,pick]}
 let groups=[],handles=[];const hG=new THREE.Group();S.add(hG);
-function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild()}
+function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild();if(typeof nightAfterBuild==='function')nightAfterBuild()}
 const pickables=()=>meshes.filter(Boolean);
 function buildHandles(){hG.clear();handles=[];if(selSet.size!==1||tool!=='select')return;const b=state.blocks[sel];if(!b||b.hidden||b.lock||isProp(b))return;
  const m=Math.max(state.site.w,state.site.d),s=Math.max(.8,m*.013),h=bh(b),y=b.y0+(isFlat(b)?0.5:Math.min(h/2,3));
@@ -4360,3 +4360,40 @@ let lastT=0;(function loop(t){requestAnimationFrame(loop);
  if(playing&&t-lastT>60){lastT=t;state.sun.hour+=0.1;if(state.sun.hour>19.5){state.sun.hour=5.5}setSun()}
  if(MA.play)maFrame(t);else if(spin)spinStep(t);else O.update();if(cmp.on)drawCompare();else draw(C);if(MA.play)maComp();if(!cmp.on)labels();if(typeof pinsUpd==='function')pinsUpd()})(0);
 
+// ================= NIGHT VIEW («منظر ليلي»: lit windows) =================
+// night-logic.js places windows on every floor of every wall (neighbours too, fewer lit) and light pools on the ground.
+// While on, every draw (screen, shots, sheets, video) gets a night sky, moonlight and the glowing windows.
+var nightOn=false,nightRatio=0.65,nightSeed=1;
+const nightG=new THREE.Group();nightG.visible=false;S.add(nightG);
+const nightTex=(()=>{const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,'#070b1a');gr.addColorStop(.55,'#16203d');gr.addColorStop(1,'#2c3557');g.fillStyle=gr;g.fillRect(0,0,4,256);return new THREE.CanvasTexture(c)})();
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function nightPrisms(){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isFlat(b)||isProp(b)||b.shape==='riwaq')return;const ctx=b.mat==='context';if(!ctx&&!counts(b))return;
+ const y0=+b.y0||0,ratio=ctx?nightRatio*.5:undefined;
+ if(hasForm(b)){MC3D_FORM.prisms(b,state.fh).forEach(p=>out.push({bi:i,y0:p.y0,y1:p.yWall||p.y1,rings:p.rings,ratio}));return}
+ const h=ctx?bh(b):Math.max(1,+b.f||1)*state.fh;out.push({bi:i,y0,y1:y0+h,rings:footprint(b),ratio})});return out}
+function nightBuild(){disposeDeep(nightG);nightG.visible=nightOn&&!(typeof exOn!=='undefined'&&exOn);if(!nightOn||!window.MC3D_NIGHT)return;
+ const P=nightPrisms(),W=MC3D_NIGHT.windows(P,{fh:state.fh,litRatio:nightRatio,seed:nightSeed}),pl=MC3D_NIGHT.pools(P.filter(p=>state.blocks[p.bi].mat!=='context'),{});
+ const lit=W.filter(w=>w.lit),dark=W.filter(w=>!w.lit),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3(),col=new THREE.Color();
+ const put=(mesh,list,k,fn)=>{list.forEach((w,i)=>{e.set(0,Math.atan2(w.nx,w.nz),0);q.setFromEuler(e);v.set(w.x,w.y,w.z);s.set(w.w*k,w.h*k,1);m4.compose(v,q,s);mesh.setMatrixAt(i,m4);if(fn)mesh.setColorAt(i,fn(w,col))});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;nightG.add(mesh)};
+ const plane=new THREE.PlaneGeometry(1,1),warm=(w,c)=>c.setHSL(.09+.05*w.warm,.85,.62+.18*w.warm);
+ if(lit.length){put(new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide}),lit.length),lit,1,warm);
+  put(new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:'#ffffff',map:glowTex,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),lit.length),
+   lit.map(w=>Object.assign({},w,{x:w.x+w.nx*.05,z:w.z+w.nz*.05})),2.6,warm)}
+ if(dark.length)put(new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:'#1c2438',side:THREE.DoubleSide}),dark.length),dark,1);
+ if(pl.length){const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const mp=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:'#ffb257',map:glowTex,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}),pl.length);
+  pl.forEach((p,i)=>{v.set(p.x,.06,p.z);s.set(p.r*2,1,p.r*2);m4.compose(v,new THREE.Quaternion(),s);mp.setMatrixAt(i,m4)});mp.instanceMatrix.needsUpdate=true;mp.renderOrder=2;nightG.add(mp)}
+ nightG.userData.count={lit:lit.length,dark:dark.length,pools:pl.length}}
+function nightAfterBuild(){if(nightOn)nightBuild()}
+const nightKeep={};
+function nightPre(){const m=Math.max(state.site.w,state.site.d);Object.assign(nightKeep,{bg:S.background,sky:RQ.sky,hi:hemi.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),si:sun.intensity,sc:sun.color.clone(),sp:sun.position.clone(),gv:grid?grid.visible:false});if(grid)grid.visible=false;
+ RQ.sky=false;S.background=nightTex;hemi.intensity=.3;hemi.color.set('#7d8fc4');hemi.groundColor.set('#1d2233');sun.intensity=.2;sun.color.set('#a9bcff');sun.position.set(-m*.6,m*1.3,m*.7);nightG.visible=!(typeof exOn!=='undefined'&&exOn)}
+function nightPost(){S.background=nightKeep.bg;RQ.sky=nightKeep.sky;hemi.intensity=nightKeep.hi;hemi.color.copy(nightKeep.hc);hemi.groundColor.copy(nightKeep.hg);sun.intensity=nightKeep.si;sun.color.copy(nightKeep.sc);sun.position.copy(nightKeep.sp);if(grid)grid.visible=nightKeep.gv;nightG.visible=false}
+{const _d=draw;draw=function(cam){if(!nightOn)return _d.apply(this,arguments);nightPre();try{return _d.apply(this,arguments)}finally{nightPost()}}}
+function nightSync(){tg('bNight',nightOn);$('nightRow').style.display=nightOn?'flex':'none'}
+function nightSet(on){nightOn=on;nightBuild();nightSync();
+ flash(on?L('🌙 منظر ليلي: الشبابيك مضوية — «لقطة» والفيديو يطلعون ليلي','🌙 Night view on'):L('رجع النهار ☀','Back to day'))}
+$('bNight').onclick=()=>nightSet(!nightOn);
+$('nightR').oninput=e=>{nightRatio=+e.target.value;$('nightRL').textContent=Math.round(nightRatio*100)+'%';clearTimeout(nightSet.t);nightSet.t=setTimeout(nightBuild,60)};
+$('nightSeedB').onclick=()=>{nightSeed=(nightSeed%997)+1;nightBuild()};
