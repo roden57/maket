@@ -2347,6 +2347,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .ar-desk{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#f8fafc}
 .ar-qr{width:180px;height:180px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
 .ar-qr svg{width:100%;height:100%}
+/* laser kit */
+.lz-view{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-height:52vh;overflow:auto}
+.lz-view svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -2518,6 +2521,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
             <button class="big" id="bBackup"><i><svg class="ic"><use href="#i-save"/></svg></i>نسخة احتياطية</button>
             <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
+          <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
           <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
@@ -3758,6 +3762,20 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
       <div id="arLinkBox" style="display:none;margin-top:8px"><div class="ar-qr" id="arQR"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="arLinkT" readonly style="flex:1;direction:ltr"><button class="sm" id="arCopy">نسخ</button></div>
       <div class="hint">نفس رابط المراجعة للتصميم مع AR. إذا عدّلت التصميم، انشر مرة ثانية ويبقى نفس الرابط.</div></div>
     </div>
+  </div>
+  <div id="mLaser" style="display:none;font-size:13px;width:min(900px,88vw);max-width:100%">
+    <div class="hint" style="margin-bottom:6px">كل كتلة تنقسم لطبقات بسماكة اللوح، وكل طبقة قطعة: الأحمر قص، والأزرق حفر خفيف (الرقم ومكان الطبقة اللي فوقها). الفناءات تنقص، والقاعدة محفور عليها بصمة الكتل.</div>
+    <div class="fld-grid">
+      <div class="fld-stack">المقياس <select id="lzK"><option value="500">1:500</option><option value="200" selected>1:200</option><option value="100">1:100</option><option value="1000">1:1000</option></select></div>
+      <div class="fld-stack">سماكة اللوح (ملم) <input type="number" id="lzT" value="3" min="0.5" max="20" step="0.5"></div>
+      <div class="fld-stack">عرض لوح الليزر (ملم) <input type="number" id="lzW" value="600" min="100" max="3000" step="10"></div>
+      <div class="fld-stack">ارتفاع لوح الليزر (ملم) <input type="number" id="lzH" value="400" min="100" max="3000" step="10"></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"><label class="fm-chk"><input type="checkbox" id="lzBase" checked> قاعدة الموقع</label><label class="fm-chk"><input type="checkbox" id="lzCtx"> الجيران أيضاً</label></div>
+    <div id="lzInfo" class="hint" style="margin-top:6px"></div>
+    <div class="lz-view" id="lzView"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><div style="display:flex;gap:6px;align-items:center"><button class="sm" id="lzPrev">◀</button><span id="lzPg" style="font-family:var(--font-mono)"></span><button class="sm" id="lzNext">▶</button></div>
+      <button class="sm pri2" id="lzGo">⬇ تنزيل ZIP (SVG لكل لوح + DXF)</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -6743,6 +6761,130 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   function centreOffset(box) { return { x: -(box.x0 + box.x1) / 2, y: -box.y0, z: -(box.z0 + box.z1) / 2 }; }
 
   return { SCALES, link, wants, sizeAt, centreOffset };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_LASER = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Laser-cut model kit: the masses are sliced into layers of the sheet thickness at the model scale, every layer
+  // becomes a piece (outline + courtyard holes to CUT, its label and the outline of the layer above to ENGRAVE),
+  // plus a base plate with the footprints engraved. Pieces are packed on laser-bed sheets; output SVG (one per sheet)
+  // and one DXF. Units in the output: millimetres. Colours: red = cut, blue = engrave (the usual laser convention).
+
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  const ringArea = R => { let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += (R[j][0] + R[i][0]) * (R[j][1] - R[i][1]); return a / 2; };
+  const bbox = rings => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; rings.forEach(R => R.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); })); return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; };
+  const same = (A, B) => A && B && A.length === B.length && A.every((R, i) => R.length === B[i].length && R.every((p, j) => Math.abs(p[0] - B[i][j][0]) < 1e-6 && Math.abs(p[1] - B[i][j][1]) < 1e-6));
+
+  /**
+   * pieces. prisms: [{bi, name, y0, y1, rings (world metres x,z)}]; opts: k (scale 1:k), t (sheet mm), site {w,d} for the base.
+   * Each layer i of a block covers model height [i·t, (i+1)·t] mm; it takes the outline of the prism at the middle of it.
+   * returns {pieces:[{id, bi, name, layer, rings (mm, piece-local, y down), label, engrave:[rings]}], layersMax, mPerLayer}
+   */
+  function slice(prisms, opts) {
+    const o = opts || {}, k = Math.max(1, num(o.k, 200)), t = Math.max(0.5, num(o.t, 3)), mPerLayer = t * k / 1000;
+    const toMM = m => m * 1000 / k, by = {}, pieces = [];
+    (prisms || []).forEach(p => { (by[p.bi] = by[p.bi] || []).push(p); });
+    let layersMax = 0, no = 0;
+    Object.keys(by).sort((a, b) => a - b).forEach(bi => {
+      const P = by[bi], top = Math.max(...P.map(p => p.y1)), bot = Math.min(...P.map(p => p.y0));
+      const first = Math.floor(bot / mPerLayer + 1e-6), last = Math.ceil(top / mPerLayer - 0.5);   // keep a layer if its middle is inside
+      no++;
+      const layers = [];
+      for (let L = first; L < last; L++) {
+        const y = (L + 0.5) * mPerLayer, pr = P.find(p => y >= p.y0 - 1e-6 && y < p.y1);
+        if (!pr) continue;
+        layers.push({ L, rings: pr.rings });
+      }
+      layers.forEach((ly, i) => {
+        // world (x, z) → sheet (x, y): z points south = down on the sheet, so north stays up
+        const R = ly.rings.map(r => r.map(([x, z]) => [toMM(x), toMM(z)]));
+        const nx = layers[i + 1] ? layers[i + 1].rings.map(r => r.map(([x, z]) => [toMM(x), toMM(z)])) : null;
+        const b = bbox([R[0]]), sh = ([x, y]) => [+(x - b.x0).toFixed(3), +(y - b.y0).toFixed(3)];
+        const label = `${no}-${i + 1}`;
+        pieces.push({ id: pieces.length, bi: +bi, name: P[0].name || '', layer: i + 1, layers: layers.length, label,
+          rings: R.map(r => r.map(sh)), engrave: nx && !same(nx, ly.rings.map(r => r.map(([x, z]) => [toMM(x), toMM(z)]))) ? nx.map(r => r.map(sh)) : [] });
+      });
+      layersMax = Math.max(layersMax, layers.length);
+    });
+    // base plate: the site, with every footprint engraved
+    if (o.site && o.site.w && o.site.d) {
+      const W = toMM(o.site.w), D = toMM(o.site.d), sh = ([x, y]) => [+(x + W / 2).toFixed(3), +(y + D / 2).toFixed(3)];
+      const foot = Object.keys(by).map(bi => { const p = by[bi].slice().sort((a, b) => a.y0 - b.y0)[0]; return p.rings[0].map(([x, z]) => sh([toMM(x), toMM(z)])); });
+      pieces.push({ id: pieces.length, bi: -1, name: 'base', layer: 0, layers: 0, label: 'BASE', rings: [[[0, 0], [W, 0], [W, D], [0, D]]], engrave: foot, base: true });
+    }
+    return { pieces, layersMax, mPerLayer };
+  }
+
+  /** shelf packing on sheets W×H mm with a gap; pieces too big for a sheet are reported in `tooBig` */
+  function pack(pieces, opts) {
+    const o = opts || {}, W = num(o.W, 600), H = num(o.H, 400), g = num(o.gap, 4), m = num(o.margin, 5);
+    const items = pieces.map(p => ({ p, b: bbox(p.rings) })).sort((a, b) => b.b.h - a.b.h || b.b.w - a.b.w);
+    const sheets = [], tooBig = [];
+    let cur = null;
+    const fresh = () => { cur = { items: [], x: m, y: m, rowH: 0 }; sheets.push(cur); };
+    items.forEach(it => {
+      const w = it.b.w, h = it.b.h;
+      if (w > W - 2 * m || h > H - 2 * m) { tooBig.push(it.p); return; }
+      if (!cur) fresh();
+      if (cur.x + w > W - m) { cur.x = m; cur.y += cur.rowH + g; cur.rowH = 0; }
+      if (cur.y + h > H - m) { fresh(); }
+      cur.items.push({ p: it.p, ox: cur.x - it.b.x0, oy: cur.y - it.b.y0 });
+      cur.x += w + g; cur.rowH = Math.max(cur.rowH, h);
+    });
+    return { sheets: sheets.map(s => ({ items: s.items })), tooBig, W, H };
+  }
+
+  const pathD = (R, ox, oy) => R.map((p, i) => (i ? 'L' : 'M') + (p[0] + ox).toFixed(2) + ' ' + (p[1] + oy).toFixed(2)).join(' ') + ' Z';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function labelPos(p) { const R = p.rings[0], b = bbox([R]); return [b.x0 + b.w / 2, b.y0 + b.h / 2]; }
+
+  function svg(sheet, W, H, opts) {
+    const o = opts || {}, fs = num(o.fontMM, 3);
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">\n`;
+    s += `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#999" stroke-width="0.2" stroke-dasharray="2 2"/>\n`;
+    sheet.items.forEach(({ p, ox, oy }) => {
+      s += `<path d="${p.rings.map(R => pathD(R, ox, oy)).join(' ')}" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n`;
+      p.engrave.forEach(R => { s += `<path d="${pathD(R, ox, oy)}" fill="none" stroke="#0000ff" stroke-width="0.1"/>\n`; });
+      const [lx, ly] = labelPos(p);
+      s += `<text x="${(lx + ox).toFixed(2)}" y="${(ly + oy + fs * 0.35).toFixed(2)}" font-family="Arial" font-size="${fs}" fill="#0000ff" text-anchor="middle">${esc(p.label)}</text>\n`;
+    });
+    return s + '</svg>\n';
+  }
+
+  /** one DXF (R12, mm) with all sheets side by side; layers CUT (red) and ENGRAVE (blue), each sheet framed on SHEET */
+  function dxf(packed, opts) {
+    const o = opts || {}, fs = num(o.fontMM, 3), W = packed.W, H = packed.H, gap = 20;
+    const L = (layer, R, ox, oy) => { let e = `0\nPOLYLINE\n8\n${layer}\n66\n1\n70\n1\n10\n0\n20\n0\n30\n0\n`; R.forEach(([x, y]) => { e += `0\nVERTEX\n8\n${layer}\n10\n${(x + ox).toFixed(3)}\n20\n${(H - (y + oy)).toFixed(3)}\n30\n0\n`; }); return e + '0\nSEQEND\n8\n' + layer + '\n'; };
+    let ents = '';
+    packed.sheets.forEach((sh, si) => {
+      const ox0 = si * (W + gap);
+      ents += L('SHEET', [[0, 0], [W, 0], [W, H], [0, H]], ox0, 0);
+      sh.items.forEach(({ p, ox, oy }) => {
+        p.rings.forEach(R => { ents += L('CUT', R, ox0 + ox, oy); });
+        p.engrave.forEach(R => { ents += L('ENGRAVE', R, ox0 + ox, oy); });
+        const [lx, ly] = labelPos(p);
+        ents += `0\nTEXT\n8\nENGRAVE\n10\n${(ox0 + ox + lx).toFixed(3)}\n20\n${(H - (oy + ly) - fs / 2).toFixed(3)}\n30\n0\n40\n${fs}\n1\n${p.label}\n72\n1\n11\n${(ox0 + ox + lx).toFixed(3)}\n21\n${(H - (oy + ly) - fs / 2).toFixed(3)}\n31\n0\n`;
+      });
+    });
+    const layers = [['CUT', 1], ['ENGRAVE', 5], ['SHEET', 8]];
+    return '0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n3\n' +
+      layers.map(([n, c]) => `0\nLAYER\n2\n${n}\n70\n0\n62\n${c}\n6\nCONTINUOUS\n`).join('') + '0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n' + ents + '0\nENDSEC\n0\nEOF\n';
+  }
+
+  /** totals for the UI: pieces, sheets, cut length (m) */
+  function stats(packed) {
+    let cut = 0, n = 0;
+    packed.sheets.forEach(s => s.items.forEach(({ p }) => { n++; p.rings.forEach(R => R.forEach((q, i) => { const r = R[(i + 1) % R.length]; cut += Math.hypot(r[0] - q[0], r[1] - q[1]); })); }));
+    return { pieces: n, sheets: packed.sheets.length, cutM: cut / 1000, tooBig: packed.tooBig.length };
+  }
+
+  return { slice, pack, svg, dxf, stats, ringArea, bbox };
 });
 
 </script>
@@ -12460,7 +12602,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -16281,4 +16423,35 @@ $('arLinkB').onclick=async()=>{if(!SBK||!SBU)return sbLogin(()=>$('arLinkB').cli
  catch(e){flash(L('تعذّر نشر الرابط — تأكد من الإنترنت','Could not publish the link'))}finally{$('arLinkB').disabled=false}};
 $('arCopy').onclick=()=>{try{navigator.clipboard.writeText(arS.link);flash(L('انتسخ الرابط ✓','Link copied ✓'))}catch(e){}};
 if(REV&&window.MC3D_AR&&MC3D_AR.wants(location.search))setTimeout(arOpen,900);
+
+// ================= LASER-CUT KIT («ملفات ليزر للماكيت») =================
+// laser-logic.js slices every mass into layers of the sheet thickness at the model scale, packs them on the laser bed
+// and writes one SVG per sheet + one DXF (red = cut, blue = engrave). Courtyards are cut, step-backs engraved.
+const lz={pk:null,st:null,i:0};
+function lzPrisms(ctx){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isFlat(b)||isProp(b)||b.shape==='riwaq')return;const c=b.mat==='context';if(c?!ctx:!counts(b))return;
+ const y0=+b.y0||0,name=b.name||'';
+ if(hasForm(b)){MC3D_FORM.prisms(b,state.fh).forEach(p=>out.push({bi:i,name,y0:p.y0,y1:p.yWall||p.y1,rings:p.rings}));return}
+ out.push({bi:i,name,y0,y1:y0+(c?bh(b):Math.max(1,+b.f||1)*state.fh),rings:footprint(b)})});return out}
+function lzRun(){const k=+$('lzK').value,t=Math.max(.5,+$('lzT').value||3),W=Math.max(100,+$('lzW').value||600),H=Math.max(100,+$('lzH').value||400);
+ const S=MC3D_LASER.slice(lzPrisms($('lzCtx').checked),{k,t,site:$('lzBase').checked?state.site:null});
+ lz.pk=MC3D_LASER.pack(S.pieces,{W,H,gap:4});lz.st=MC3D_LASER.stats(lz.pk);lz.S=S;lz.i=Math.min(lz.i,Math.max(0,lz.pk.sheets.length-1));
+ const st=lz.st;$('lzInfo').innerHTML=L(`<b>${st.pieces}</b> قطعة على <b>${st.sheets}</b> لوح · طول القص ≈ ${st.cutM.toFixed(1)} م · كل طبقة = ${(S.mPerLayer).toFixed(2)} م من البناية`,`${st.pieces} pieces on ${st.sheets} sheet(s) · cut ≈ ${st.cutM.toFixed(1)} m`)+
+  (st.tooBig?`<div style="color:#b91c1c">${L(`⚠ ${st.tooBig} قطعة أكبر من لوح الليزر (${lz.pk.tooBig.map(p=>p.label).join('، ')}) — كبّر اللوح أو صغّر المقياس`,`⚠ ${st.tooBig} piece(s) larger than the bed`)}</div>`:'');
+ lzShow()}
+function lzShow(){const pk=lz.pk,n=pk?pk.sheets.length:0;$('lzPg').textContent=n?`${lz.i+1} / ${n}`:'0';$('lzPrev').disabled=lz.i<=0;$('lzNext').disabled=lz.i>=n-1;$('lzGo').disabled=!n;
+ $('lzView').innerHTML=n?MC3D_LASER.svg(pk.sheets[lz.i],pk.W,pk.H).replace(/width="[\d.]+mm" height="[\d.]+mm"/,'width="100%"').replace(/stroke-width="0\.1"/g,'stroke-width="0.6" vector-effect="non-scaling-stroke"'):`<div class="hint" style="padding:30px;text-align:center">${L('ما اكو كتل للقص','Nothing to cut')}</div>`}
+$('bLaser').onclick=()=>{modal('laser');lzRun()};
+['lzK','lzT','lzW','lzH','lzBase','lzCtx'].forEach(id=>$(id).addEventListener('change',lzRun));
+$('lzPrev').onclick=()=>{lz.i=Math.max(0,lz.i-1);lzShow()};$('lzNext').onclick=()=>{lz.i=Math.min(lz.pk.sheets.length-1,lz.i+1);lzShow()};
+$('lzGo').onclick=async()=>{const pk=lz.pk;if(!pk||!pk.sheets.length)return;try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}catch(e){return flash(L('تعذّر التحميل — تأكد من الإنترنت','Check the internet connection'))}
+ const zip=new JSZip(),k=$('lzK').value,t=$('lzT').value,base=String(curName||'model').replace(/[\/:*?"<>|]/g,'_');
+ pk.sheets.forEach((s,i)=>zip.file(`laser sheet ${i+1}.svg`,MC3D_LASER.svg(s,pk.W,pk.H)));zip.file('laser all sheets.dxf',MC3D_LASER.dxf(pk));
+ const by={};lz.S.pieces.forEach(p=>{if(!p.base)(by[p.label.split('-')[0]]=by[p.label.split('-')[0]]||[]).push(p)});
+ zip.file('اقرأني - التجميع.txt','﻿'+[`ماكيت ليزر: ${curName}`,`المقياس 1:${k} · سماكة اللوح ${t} ملم · اللوح ${pk.W}×${pk.H} ملم · ${lz.st.pieces} قطعة على ${lz.st.sheets} لوح`,'',
+  'الألوان: الأحمر = قص، الأزرق = حفر خفيف (Engrave). الوحدات ملم وبمقياس 1:1 — لا تغيّر الحجم بالطباعة.',
+  'الترقيم: «رقم الكتلة - رقم الطبقة» (1-1 هي أوطى طبقة للكتلة 1). الخط الأزرق على القطعة يبيّن وين تنحط الطبقة اللي فوقها (التراجعات).',
+  'القاعدة (BASE) محفور عليها بصمة كل كتلة — ابدأ منها، والشمال لفوك.','','الكتل:',
+  ...Object.keys(by).sort((a,b)=>a-b).map(n=>{const p=by[n][0];return `  ${n}: ${p.name||'-'} — ${p.layers} طبقة`})].join('\r\n'));
+ const blob=await zip.generateAsync({type:'blob'}),name=`${base} - laser 1-${k} ${t}mm.zip`;
+ try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
 </script></body></html>

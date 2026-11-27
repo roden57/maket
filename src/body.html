@@ -166,6 +166,7 @@
             <button class="big" id="bBackup"><i><svg class="ic"><use href="#i-save"/></svg></i>نسخة احتياطية</button>
             <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
+          <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
           <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
@@ -1406,6 +1407,20 @@
       <div id="arLinkBox" style="display:none;margin-top:8px"><div class="ar-qr" id="arQR"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="arLinkT" readonly style="flex:1;direction:ltr"><button class="sm" id="arCopy">نسخ</button></div>
       <div class="hint">نفس رابط المراجعة للتصميم مع AR. إذا عدّلت التصميم، انشر مرة ثانية ويبقى نفس الرابط.</div></div>
     </div>
+  </div>
+  <div id="mLaser" style="display:none;font-size:13px;width:min(900px,88vw);max-width:100%">
+    <div class="hint" style="margin-bottom:6px">كل كتلة تنقسم لطبقات بسماكة اللوح، وكل طبقة قطعة: الأحمر قص، والأزرق حفر خفيف (الرقم ومكان الطبقة اللي فوقها). الفناءات تنقص، والقاعدة محفور عليها بصمة الكتل.</div>
+    <div class="fld-grid">
+      <div class="fld-stack">المقياس <select id="lzK"><option value="500">1:500</option><option value="200" selected>1:200</option><option value="100">1:100</option><option value="1000">1:1000</option></select></div>
+      <div class="fld-stack">سماكة اللوح (ملم) <input type="number" id="lzT" value="3" min="0.5" max="20" step="0.5"></div>
+      <div class="fld-stack">عرض لوح الليزر (ملم) <input type="number" id="lzW" value="600" min="100" max="3000" step="10"></div>
+      <div class="fld-stack">ارتفاع لوح الليزر (ملم) <input type="number" id="lzH" value="400" min="100" max="3000" step="10"></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px"><label class="fm-chk"><input type="checkbox" id="lzBase" checked> قاعدة الموقع</label><label class="fm-chk"><input type="checkbox" id="lzCtx"> الجيران أيضاً</label></div>
+    <div id="lzInfo" class="hint" style="margin-top:6px"></div>
+    <div class="lz-view" id="lzView"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><div style="display:flex;gap:6px;align-items:center"><button class="sm" id="lzPrev">◀</button><span id="lzPg" style="font-family:var(--font-mono)"></span><button class="sm" id="lzNext">▶</button></div>
+      <button class="sm pri2" id="lzGo">⬇ تنزيل ZIP (SVG لكل لوح + DXF)</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

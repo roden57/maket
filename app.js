@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4429,3 +4429,34 @@ $('arLinkB').onclick=async()=>{if(!SBK||!SBU)return sbLogin(()=>$('arLinkB').cli
  catch(e){flash(L('تعذّر نشر الرابط — تأكد من الإنترنت','Could not publish the link'))}finally{$('arLinkB').disabled=false}};
 $('arCopy').onclick=()=>{try{navigator.clipboard.writeText(arS.link);flash(L('انتسخ الرابط ✓','Link copied ✓'))}catch(e){}};
 if(REV&&window.MC3D_AR&&MC3D_AR.wants(location.search))setTimeout(arOpen,900);
+
+// ================= LASER-CUT KIT («ملفات ليزر للماكيت») =================
+// laser-logic.js slices every mass into layers of the sheet thickness at the model scale, packs them on the laser bed
+// and writes one SVG per sheet + one DXF (red = cut, blue = engrave). Courtyards are cut, step-backs engraved.
+const lz={pk:null,st:null,i:0};
+function lzPrisms(ctx){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isFlat(b)||isProp(b)||b.shape==='riwaq')return;const c=b.mat==='context';if(c?!ctx:!counts(b))return;
+ const y0=+b.y0||0,name=b.name||'';
+ if(hasForm(b)){MC3D_FORM.prisms(b,state.fh).forEach(p=>out.push({bi:i,name,y0:p.y0,y1:p.yWall||p.y1,rings:p.rings}));return}
+ out.push({bi:i,name,y0,y1:y0+(c?bh(b):Math.max(1,+b.f||1)*state.fh),rings:footprint(b)})});return out}
+function lzRun(){const k=+$('lzK').value,t=Math.max(.5,+$('lzT').value||3),W=Math.max(100,+$('lzW').value||600),H=Math.max(100,+$('lzH').value||400);
+ const S=MC3D_LASER.slice(lzPrisms($('lzCtx').checked),{k,t,site:$('lzBase').checked?state.site:null});
+ lz.pk=MC3D_LASER.pack(S.pieces,{W,H,gap:4});lz.st=MC3D_LASER.stats(lz.pk);lz.S=S;lz.i=Math.min(lz.i,Math.max(0,lz.pk.sheets.length-1));
+ const st=lz.st;$('lzInfo').innerHTML=L(`<b>${st.pieces}</b> قطعة على <b>${st.sheets}</b> لوح · طول القص ≈ ${st.cutM.toFixed(1)} م · كل طبقة = ${(S.mPerLayer).toFixed(2)} م من البناية`,`${st.pieces} pieces on ${st.sheets} sheet(s) · cut ≈ ${st.cutM.toFixed(1)} m`)+
+  (st.tooBig?`<div style="color:#b91c1c">${L(`⚠ ${st.tooBig} قطعة أكبر من لوح الليزر (${lz.pk.tooBig.map(p=>p.label).join('، ')}) — كبّر اللوح أو صغّر المقياس`,`⚠ ${st.tooBig} piece(s) larger than the bed`)}</div>`:'');
+ lzShow()}
+function lzShow(){const pk=lz.pk,n=pk?pk.sheets.length:0;$('lzPg').textContent=n?`${lz.i+1} / ${n}`:'0';$('lzPrev').disabled=lz.i<=0;$('lzNext').disabled=lz.i>=n-1;$('lzGo').disabled=!n;
+ $('lzView').innerHTML=n?MC3D_LASER.svg(pk.sheets[lz.i],pk.W,pk.H).replace(/width="[\d.]+mm" height="[\d.]+mm"/,'width="100%"').replace(/stroke-width="0\.1"/g,'stroke-width="0.6" vector-effect="non-scaling-stroke"'):`<div class="hint" style="padding:30px;text-align:center">${L('ما اكو كتل للقص','Nothing to cut')}</div>`}
+$('bLaser').onclick=()=>{modal('laser');lzRun()};
+['lzK','lzT','lzW','lzH','lzBase','lzCtx'].forEach(id=>$(id).addEventListener('change',lzRun));
+$('lzPrev').onclick=()=>{lz.i=Math.max(0,lz.i-1);lzShow()};$('lzNext').onclick=()=>{lz.i=Math.min(lz.pk.sheets.length-1,lz.i+1);lzShow()};
+$('lzGo').onclick=async()=>{const pk=lz.pk;if(!pk||!pk.sheets.length)return;try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}catch(e){return flash(L('تعذّر التحميل — تأكد من الإنترنت','Check the internet connection'))}
+ const zip=new JSZip(),k=$('lzK').value,t=$('lzT').value,base=String(curName||'model').replace(/[\/:*?"<>|]/g,'_');
+ pk.sheets.forEach((s,i)=>zip.file(`laser sheet ${i+1}.svg`,MC3D_LASER.svg(s,pk.W,pk.H)));zip.file('laser all sheets.dxf',MC3D_LASER.dxf(pk));
+ const by={};lz.S.pieces.forEach(p=>{if(!p.base)(by[p.label.split('-')[0]]=by[p.label.split('-')[0]]||[]).push(p)});
+ zip.file('اقرأني - التجميع.txt','﻿'+[`ماكيت ليزر: ${curName}`,`المقياس 1:${k} · سماكة اللوح ${t} ملم · اللوح ${pk.W}×${pk.H} ملم · ${lz.st.pieces} قطعة على ${lz.st.sheets} لوح`,'',
+  'الألوان: الأحمر = قص، الأزرق = حفر خفيف (Engrave). الوحدات ملم وبمقياس 1:1 — لا تغيّر الحجم بالطباعة.',
+  'الترقيم: «رقم الكتلة - رقم الطبقة» (1-1 هي أوطى طبقة للكتلة 1). الخط الأزرق على القطعة يبيّن وين تنحط الطبقة اللي فوقها (التراجعات).',
+  'القاعدة (BASE) محفور عليها بصمة كل كتلة — ابدأ منها، والشمال لفوك.','','الكتل:',
+  ...Object.keys(by).sort((a,b)=>a-b).map(n=>{const p=by[n][0];return `  ${n}: ${p.name||'-'} — ${p.layers} طبقة`})].join('\r\n'));
+ const blob=await zip.generateAsync({type:'blob'}),name=`${base} - laser 1-${k} ${t}mm.zip`;
+ try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓ ','Saved ✓ ')+name)}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
