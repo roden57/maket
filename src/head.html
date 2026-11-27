@@ -2366,6 +2366,14 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .cr-msg{padding:6px 10px;border-radius:8px;line-height:1.6}.cr-msg p{margin:2px 0}.cr-msg ul{margin:2px 0;padding-inline-start:18px}
 .cr-user{background:#e0e7ff;align-self:flex-end;max-width:80%}.cr-model{background:#fff;border:1px solid var(--line)}
 .cr-h{font-weight:700;margin-top:4px}
+/* crowd simulation */
+.cw-wrap{display:flex;gap:10px;margin-top:8px;align-items:flex-start}
+.cw-wrap canvas{flex:1;min-width:0;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;cursor:crosshair;background:#f5f5f0}
+.cw-side{width:220px;flex:none;display:flex;flex-direction:column;gap:8px;line-height:1.6}
+.cw-big{font-size:24px;font-weight:700;font-family:var(--font-mono)}.cw-big span{font-size:11px;font-weight:400;color:var(--ink-2)}
+.cw-sub{font-size:11.5px;color:var(--ink-2)}
+.cw-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px}.cw-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:4px}
+@media (max-width:760px){.cw-wrap{flex-direction:column}.cw-side{width:auto}}
 </style>
 </head>
 <body>

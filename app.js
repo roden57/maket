@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4538,3 +4538,48 @@ async function crAsk(q){const key=aiKeyGet();if(!key||cr.busy)return crKeyUI();c
 $('crAi').onclick=()=>{cr.first=null;cr.hist=[];$('crChat').innerHTML='';crAsk('')};
 $('crSend').onclick=()=>{const q=$('crQ').value.trim();if(!q)return;$('crQ').value='';crAsk(q)};
 $('crQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('crSend').click()}});
+
+// ================= PEOPLE MOVEMENT / EVACUATION («محاكاة الحركة والإخلاء») =================
+// crowd-logic.js runs agents on a 1 m grid of the site: evacuation (occupants → nearest outer door, limited door
+// flow, → assembly point) or daily flow (visitors gate → their building). Drawn live on a plan canvas.
+const cw={S:null,G:null,D:null,on:false,raf:0,last:0,pt:null,heat:true};
+function cwBuildings(){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isProp(b))return;const flatBlock=isFlat(b);if(flatBlock&&b.mat!=='water')return;
+ const rings=footprint(b);if(!rings||!rings[0])return;const occ=!flatBlock&&counts(b);out.push({bi:i,name:b.name||('#'+(i+1)),rings,floors:Math.max(1,+b.f||1),gfa:occ?gfaOf(b):0,fn:b.fn,ctx:!occ})});return out}
+function cwDefaultPt(G){const D=state.site.d/2,W=state.site.w/2;for(const [x,z] of [[0,D-3],[0,-D+3],[W-3,0],[-W+3,0],[W-3,D-3],[-W+3,D-3]]){const c=G.idx(x,z);if(c>=0&&G.inside[c]===-1)return {x,z}}return {x:0,z:D-3}}
+function cwReset(){cancelAnimationFrame(cw.raf);cw.on=false;$('cwPlay').textContent=L('▶ تشغيل','▶ Play');
+ const B=cwBuildings();cw.G=MC3D_CROWD.grid(state.site,B,{cell:1});cw.D=MC3D_CROWD.doors(cw.G,{minEdge:10});if(!cw.pt)cw.pt=cwDefaultPt(cw.G);
+ const mode=$('cwMode').value;$('cwFlowRow').style.display=mode==='flow'?'':'none';$('cwEvacRow').style.display=mode==='evac'?'':'none';
+ cw.S=mode==='evac'?MC3D_CROWD.evacuation(cw.G,cw.D,{m2pp:+$('cwM2').value||9,doorFlow:(+$('cwDoorW').value||1.8)*1.3,stairDelay:15,assembly:cw.pt,maxAgents:2500,seed:7})
+  :MC3D_CROWD.dailyFlow(cw.G,cw.D,{count:+$('cwN').value||600,span:300,gate:cw.pt,seed:3});
+ cwDraw();cwStats()}
+function cwView(){const cv=$('cwCv'),W=state.site.w,D=state.site.d,k=Math.min(cv.width/W,cv.height/D);return {cv,k,ox:cv.width/2,oz:cv.height/2,X:x=>cv.width/2+x*k,Z:z=>cv.height/2+z*k}}
+function cwDraw(){const V=cwView(),g=V.cv.getContext('2d'),S=cw.S,G=cw.G;g.fillStyle='#f5f5f0';g.fillRect(0,0,V.cv.width,V.cv.height);
+ g.strokeStyle='#94a3b8';g.setLineDash([6,4]);g.strokeRect(V.X(-state.site.w/2),V.Z(-state.site.d/2),state.site.w*V.k,state.site.d*V.k);g.setLineDash([]);
+ if(cw.heat&&S){let mx=0;for(let c=0;c<G.n;c++)if(S.heat[c]>mx)mx=S.heat[c];if(mx>0){for(let c=0;c<G.n;c++){const h=S.heat[c];if(!h)continue;const t=Math.sqrt(h/mx);g.fillStyle=`hsla(${50-50*t},95%,${60-10*t}%,${.15+.55*t})`;g.fillRect(V.X(G.cx(c)-.5),V.Z(G.cz(c)-.5),V.k+.5,V.k+.5)}}}
+ G.B.forEach(b=>{g.beginPath();b.rings.forEach(R=>R.forEach(([x,z],i)=>i?g.lineTo(V.X(x),V.Z(z)):g.moveTo(V.X(x),V.Z(z))));g.closePath();
+  g.fillStyle=b.ctx?'rgba(148,163,184,.45)':(FNS[b.fn]?FNS[b.fn].c+'55':'rgba(100,116,139,.35)');g.fill('evenodd');g.strokeStyle='#475569';g.lineWidth=1;g.stroke()});
+ cw.D.forEach(d=>{g.fillStyle='#16a34a';g.fillRect(V.X(d.x)-3,V.Z(d.z)-3,6,6)});
+ if(S){const col=['#dc2626','#dc2626','#2563eb','#f59e0b','#16a34a'];S.A.forEach(a=>{if(a.s===4||a.wait>0&&a.s===0)return;g.fillStyle=col[a.s];g.fillRect(V.X(a.x)-1.5,V.Z(a.z)-1.5,3,3)})}
+ const p=cw.pt;if(p){g.fillStyle='#dc2626';g.beginPath();g.arc(V.X(p.x),V.Z(p.z),7,0,7);g.fill();g.fillStyle='#fff';g.font='bold 9px sans-serif';g.textAlign='center';g.fillText($('cwMode').value==='evac'?'A':'G',V.X(p.x),V.Z(p.z)+3)}
+ g.fillStyle='#0f172a';g.font='12px "IBM Plex Sans Arabic",Tajawal,sans-serif';g.textAlign='left';g.fillText('N ↑',8,16)}
+const cwT=t=>{t=Math.round(t||0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function cwStats(){const S=cw.S;if(!S)return;const n=S.A.length,pct=n?Math.round(S.done/n*100):0,evac=S.mode==='evac';
+ let h=`<div class="cw-big">${cwT(S.t)} <span>${L('دقيقة:ثانية','min:s')}</span></div><div>${evac?L(`طلعوا ${pct}% من ${(S.total||0).toLocaleString()} شخص`,`${pct}% of ${S.total} out`):L(`وصلوا ${pct}% من ${n} زائر`,`${pct}% of ${n} arrived`)}${S.rep>1?L(` (كل نقطة = ${S.rep} أشخاص)`,` (1 dot = ${S.rep})`):''}</div>`;
+ if(evac){if(S.t95!==null)h+=`<div>${L('95% طلعوا بـ','95% out at')} <b>${cwT(S.t95)}</b></div>`;if(S.tAll!==null)h+=`<div>${L('الكل طلعوا بـ','All out at')} <b>${cwT(S.tAll)}</b> ${S.tAll>480?'⚠️':''}</div>`;
+  const fin=Object.keys(S.finish).map(k=>({n:S.G.B[k].name,t:S.finish[k]})).sort((a,b)=>b.t-a.t).slice(0,4);if(fin.length)h+=`<div class="cw-sub">${L('آخر الكتل تخلّص:','Slowest:')} ${fin.map(f=>`${f.n} (${cwT(f.t)})`).join('، ')}</div>`;
+  const bd=S.doors.filter(d=>d.maxQ>0).sort((a,b)=>b.maxQ-a.maxQ).slice(0,3);if(bd.length)h+=`<div class="cw-sub">${L('أزحم الأبواب:','Busiest doors:')} ${bd.map(d=>`${S.G.B[d.k].name}: ${L('طابور','queue')} ${d.maxQ}`).join('، ')}</div>`;
+  if(S.trapped.length)h+=`<div style="color:#b91c1c">⛔ ${L('ما الهم طريق للتجمع:','No way out:')} ${S.trapped.map(t=>t.name).join('، ')}</div>`}
+ else if(S.unreachable&&S.unreachable.length)h+=`<div style="color:#b91c1c">⛔ ${L('ما يوصلهم طريق من المدخل:','Unreachable:')} ${S.unreachable.join('، ')}</div>`;
+ $('cwInfo').innerHTML=h}
+function cwLoop(ts){if(!cw.on)return;const dt=Math.min(.1,(ts-(cw.last||ts))/1000);cw.last=ts;const sim=dt*(+$('cwSpeed').value||10);let k=Math.max(1,Math.round(sim/.25)),fin=false;
+ const t0=performance.now();while(k-->0&&!(fin=cw.S.step(.25))&&performance.now()-t0<30);cwDraw();cwStats();
+ if(fin||cw.S.t>3600){cw.on=false;$('cwPlay').textContent=L('▶ تشغيل','▶ Play');flash(cw.S.mode==='evac'?L(`✓ الإخلاء خلص بـ ${cwT(cw.S.tAll||cw.S.t)}`,'✓ Evacuation done'):L('✓ كل الزوار وصلوا','✓ All visitors arrived'));return}
+ cw.raf=requestAnimationFrame(cwLoop)}
+$('bCrowd').onclick=()=>{if(cmp.on)closeSplit();modal('crowd');cw.pt=null;cwReset()};
+$('cwPlay').onclick=()=>{if(!cw.S)return;if(cw.S.done>=cw.S.A.length)cwReset();cw.on=!cw.on;$('cwPlay').textContent=cw.on?L('⏸ إيقاف','⏸ Pause'):L('▶ تشغيل','▶ Play');if(cw.on){cw.last=0;cw.raf=requestAnimationFrame(cwLoop)}};
+$('cwReset').onclick=cwReset;
+['cwMode','cwM2','cwDoorW','cwN'].forEach(id=>$(id).addEventListener('change',cwReset));
+$('cwHeat').onchange=e=>{cw.heat=e.target.checked;cwDraw()};
+$('cwCv').onclick=e=>{const V=cwView(),r=V.cv.getBoundingClientRect(),x=((e.clientX-r.left)*V.cv.width/r.width-V.ox)/V.k,z=((e.clientY-r.top)*V.cv.height/r.height-V.oz)/V.k;
+ const c=cw.G&&cw.G.idx(x,z);if(c<0||cw.G.inside[c]!==-1)return flash(L('اختار نقطة بالفراغ المفتوح داخل الأرض','Pick an open spot inside the site'));cw.pt={x,z};cwReset()};
+$('cwSheet').onclick=()=>{const cv=$('cwCv');sPush();const it=addImgItem({data:cv.toDataURL('image/png'),ar:cv.height/cv.width},null,$('cwMode').value==='evac'?L('محاكاة الإخلاء','Evacuation'):L('حركة الزوار','Visitor flow'));setSSel([it.id]);if(sheetOpen)renderSheet();flash(L('أُضيفت للوحة ✓','Added to the sheet ✓'))};

@@ -1205,6 +1205,7 @@
   <button class="rail-btn" id="tCmp" title="مقارنة التصاميم: تقسيم الشاشة وفتح أكثر من تصميم جنب بعض"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg><span>مقارنة</span></button>
   <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
   <button class="rail-btn" id="tCritic" title="ناقد التصميم: ملاحظات مناخ، إضاءة، كتلة، برنامج، وأنظمة + نقد من Gemini"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ناقد</span></button>
+  <button class="rail-btn" id="bCrowd" title="محاكاة حركة الناس والإخلاء على المسقط"><svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="16" cy="9" r="2"/><path d="M7 9v6l-2 5M7 13l3 2M16 12v5l2 4M16 15l-3 2"/></svg><span>حركة</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -1446,6 +1447,19 @@
       <div id="crChat" class="cr-chat"></div>
       <div id="crAskRow" style="display:none;gap:6px;margin-top:6px"><input type="text" id="crQ" placeholder="اسأل: شلون أحسّن المدخل؟ وين أحط الكافتيريا؟…" style="flex:1"><button class="sm pri2" id="crSend">إرسال</button></div>
     </div>
+  </div>
+  <div id="mCrowd" style="display:none;font-size:13px;width:min(980px,90vw);max-width:100%">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="cwMode"><option value="evac">🚨 إخلاء طوارئ</option><option value="flow">🚶 حركة الزوار اليومية</option></select>
+      <span id="cwEvacRow"><span class="hint">م² لكل شخص</span> <input type="number" id="cwM2" value="9" min="1" max="50" step="0.5" style="width:60px"> <span class="hint">عرض الباب (م)</span> <input type="number" id="cwDoorW" value="1.8" min="0.8" max="6" step="0.1" style="width:60px"></span>
+      <span id="cwFlowRow" style="display:none"><span class="hint">عدد الزوار</span> <input type="number" id="cwN" value="600" min="20" max="5000" step="20" style="width:70px"></span>
+      <span class="hint">السرعة</span><select id="cwSpeed"><option value="2">×2</option><option value="10" selected>×10</option><option value="30">×30</option></select>
+      <label class="fm-chk"><input type="checkbox" id="cwHeat" checked> خريطة الازدحام</label>
+    </div>
+    <div class="cw-wrap"><canvas id="cwCv" width="760" height="520"></canvas><div class="cw-side"><div id="cwInfo"></div>
+      <div class="cw-leg"><span><i style="background:#dc2626"></i>داخل البناية</span><span><i style="background:#f59e0b"></i>طابور على الباب</span><span><i style="background:#2563eb"></i>بالخارج</span><span><i style="background:#16a34a"></i>باب</span></div>
+      <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="cwSheet">➕ أضف للوحة</button><button class="sm" id="cwReset">↺ من جديد</button><button class="sm pri2" id="cwPlay">▶ تشغيل</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
