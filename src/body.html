@@ -1133,6 +1133,14 @@
     <!-- BLOCK INSPECTOR (contextual) -->
     <div class="pane" id="p_draw">
       <div class="grp">
+        <div class="gc"><span>✎ رسم حر (سكيج)</span></div>
+        <div class="gb">
+          <button class="big" id="bSketchFree"><i><svg class="ic"><use href="#i-pencil"/></svg></i>ارسم بإيدك على الأرض</button>
+          <div class="hint">ارسم بالماوس أو القلم: <b>شكل مسكّر</b> يصير كتلة بنفس شكله (مستطيل، دائرة، مضلع) وزواياه تتعدّل، و<b>خط مفتوح</b> يصير جناح. الطوابق والمادة من الإعدادات تحت. Ctrl+Z للتراجع.</div>
+          <div class="fld"><span class="fld-lbl">عرض الجناح (للخط المفتوح) م</span><input type="number" id="skBarW" value="12" min="3" max="60" step="1"></div>
+        </div>
+      </div>
+      <div class="grp">
         <div class="gc"><span>ماذا تريد أن ترسم؟</span><span class="hint">اختر ثم ارسم على الأرض</span></div>
         <div class="gb"><div id="drawBox"></div></div>
       </div>

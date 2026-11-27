@@ -1064,7 +1064,7 @@ let drawPick=null;
 // name for a newly drawn block: the picked menu item, while the draw settings still match it
 function drawNm(fallback){return drawPick&&drawItemOn(drawPick)?L(drawPick.ar,drawPick.en):fallback}
 function pickDrawItem(it){
- drawPick=it;
+ drawPick=it;if(sk.on){sk.on=false;tg('bSketchFree',false)}
  $('dShape').value=it.shape;$('dMat').value=it.mat;$('dFn').value=it.fn;$('dF').value=it.f;
  closeDrawMenu();setTool('draw');renderDrawBox();
  const how=it.shape==='poly'?L('انقر نقاط الشكل وأغلقه بالنقر على أول نقطة','click points, then click the first point to close'):PROPS[it.shape]?L('انقر على الأرض لوضعه','click on the ground to place it'):L('اسحب على الأرض للرسم','drag on the ground to draw');
@@ -1077,7 +1077,7 @@ function renderDrawBox(){const box=$('drawBox');if(!box)return;
  box.querySelectorAll('[data-di]').forEach(b=>{b.onclick=()=>pickDrawItem(DRAW_ITEMS[+b.dataset.di])})}
 function syncDrawTab(){const t=$('tabDraw');if(!t)return;const on=tool==='draw';t.textContent=L('رسم','Draw');
  if(on){const was=t.style.display!=='none';t.style.display='inline-block';renderDrawBox();if(!was){document.body.classList.remove('insp-closed');showTab('draw');setTimeout(fit,220)}}
- else{t.style.display='none';if(curTab==='draw')showTab(userTab&&userTab!=='draw'?userTab:'home')}}
+ else{t.style.display='none';if(sk.on){sk.on=false;tg('bSketchFree',false)}if(curTab==='draw')showTab(userTab&&userTab!=='draw'?userTab:'home')}}
 ['dShape','dMat','dFn'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{if(tool==='draw')renderDrawBox()})});
 $('bDrawEnd').onclick=()=>setTool('select');
 function closeDrawMenu(){const m=$('drawMenu');if(m)m.style.display='none';document.removeEventListener('pointerdown',drawMenuOutside,true)}
@@ -1172,6 +1172,7 @@ function updMeas(){const a=mp.a,b=mp.b||mp.hover;mDots[0].visible=!!a;if(a)mDots
 function pickPt(s){if(!mp.a||mp.b){mp={a:s,b:null,hover:null}}else{mp.b=s;if(tool==='cal'){$('calBox').style.display='flex';$('calD').focus();flash(L('أدخل المسافة الحقيقية بين النقطتين وانقر تطبيق','Enter the real distance between the two points and click Apply'))}}updMeas()}
 let resizing=null,pending=null,ctxDown=null;
 el.addEventListener('pointerdown',e=>{hideCtx();if(cmp.on)return;if(e.button===2){ctxDown={x:e.clientX,y:e.clientY};return}if(e.button!==0)return;down={x:e.clientX,y:e.clientY};const p=gpt(e);
+ if(tool==='draw'&&sk.on){if(!p)return;O.enabled=false;sk.pts=[[p.x,p.z]];skDraw();return}
  if(circPick){const k=circPick;circPick=null;R.domElement.style.cursor='';if(p)setCircPoint(k,p.x,p.z);else circSync();return}
  if(tool==='draw'&&$('dShape').value==='poly'){if(!p)return;polyClick(snapPt(p));return}
  if(tool==='draw'){if(!p)return;O.enabled=false;const s=snapPt(p);drawing={x0:s.x,z0:s.z,x1:s.x,z1:s.z};updPrev();return}
@@ -2137,6 +2138,28 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
 addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
+
+// ================= FREEHAND SKETCH → MASSES (draw tab «رسم حر») =================
+// While on, a stroke drawn on the ground is recognised (sketch-logic.js): closed → rectangle / circle / squared-up polygon,
+// open → wings of the chosen width. Floors, material and function come from the draw settings. One undo step per stroke.
+var sk={on:false,pts:null};
+const skLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#ff8f00',depthTest:false}));skLine.renderOrder=1002;skLine.visible=false;S.add(skLine);
+function skSet(on){sk.on=!!on;tg('bSketchFree',sk.on);if(sk.on){if(tool!=='draw')setTool('draw');flash(L('ارسم بإيدك: شكل مسكّر = كتلة، خط مفتوح = جناح','Sketch: a closed shape = a mass, an open line = a wing'))}}
+function skDraw(){const P=sk.pts;if(!P||P.length<2){skLine.visible=false;return}skLine.geometry.dispose();skLine.geometry=new THREE.BufferGeometry().setFromPoints(P.map(([x,z])=>new THREE.Vector3(x,.35,z)));skLine.visible=true}
+function skToBlock(s){const base={mat:$('dMat').value,fn:$('dFn').value,f:Math.max(1,parseInt($('dF').value)||1),y0:0,ry:0};
+ if(s.kind==='rect'||s.kind==='bar')return Object.assign(base,{shape:'box',x:s.cx,z:s.cz,w:s.w,d:s.d,rot:s.rot,name:L(s.kind==='bar'?'جناح':'كتلة','Mass')});
+ if(s.kind==='circle')return Object.assign(base,{shape:'cyl',x:s.cx,z:s.cz,w:s.w||2*s.r,d:s.d||2*s.r,rot:s.rot||0,name:L('كتلة دائرية','Round mass')});
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;s.pts.forEach(([x,z])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)});
+ return Object.assign(base,{shape:'poly',x:+((x0+x1)/2).toFixed(2),z:+((z0+z1)/2).toFixed(2),w:+(x1-x0).toFixed(2),d:+(z1-z0).toFixed(2),rot:0,pts:s.pts,name:L('كتلة حرة','Free mass')})}
+function skFinish(P){if(!window.MC3D_SKETCH)return;const R=MC3D_SKETCH.recognize(P,{grid:snapStep,barWidth:Math.max(3,+$('skBarW').value||12),snapDeg:8,minSize:3});
+ if(!R.length)return flash(L('الشكل صغير — ارسم أكبر (3 م على الأقل)','Too small — draw at least 3 m'));
+ snap(true);const start=state.blocks.length;R.forEach((s,k)=>{const b=skToBlock(s);b.name+=' '+(start+k+1);state.blocks.push(norm(b))});ensureIds(state);
+ selSet=new Set(R.map((_,k)=>start+k));sel=start+R.length-1;refresh();
+ const nm={rect:L('مستطيل','rectangle'),bar:L('جناح','wing'),circle:L('دائرة','circle'),poly:L('مضلع','polygon')};
+ flash(L('✓ ','✓ ')+R.map(s=>nm[s.kind]+(s.kind==='circle'?(s.w===s.d?` ⌀${s.w}`:L(' بيضوي ',' oval ')+`${s.w}×${s.d}`):s.kind==='poly'?'':` ${s.w}×${s.d}`)).join(' + ')+L(' م — Ctrl+Z للتراجع',' m — Ctrl+Z to undo'))}
+addEventListener('pointermove',e=>{if(!sk.pts)return;const p=gpt(e);if(!p)return;const l=sk.pts[sk.pts.length-1];if(Math.hypot(p.x-l[0],p.z-l[1])>.3){sk.pts.push([p.x,p.z]);skDraw()}},true);
+addEventListener('pointerup',e=>{if(!sk.pts)return;e.stopImmediatePropagation();const P=sk.pts;sk.pts=null;skLine.visible=false;O.enabled=true;down=null;skFinish(P)},true);
+$('bSketchFree').onclick=()=>skSet(!sk.on);
 
 // ================= EXPORT 3D (OBJ + DAE in ZIP) =================
 const scriptP={};function loadScript(src){if(!scriptP[src])scriptP[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>{delete scriptP[src];rej()};document.head.appendChild(s)});return scriptP[src]}
