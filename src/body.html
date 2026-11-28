@@ -1240,6 +1240,7 @@
   <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
   <button class="rail-btn" id="tCritic" title="ناقد التصميم: ملاحظات مناخ، إضاءة، كتلة، برنامج، وأنظمة + نقد من Gemini"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ناقد</span></button>
   <button class="rail-btn" id="bCrowd" title="محاكاة حركة الناس والإخلاء على المسقط"><svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="16" cy="9" r="2"/><path d="M7 9v6l-2 5M7 13l3 2M16 12v5l2 4M16 15l-3 2"/></svg><span>حركة</span></button>
+  <button class="rail-btn" id="tPres" title="عرض المناقشة: شرائح بشاشة كاملة وحركة كاميرا ناعمة"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/></svg><span>عرض</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -1264,6 +1265,9 @@
 <!-- Bottom Metrics Bar -->
 <footer id="status"></footer>
 
+<div id="prOv"><div id="prTitleCard"></div><div id="prCap"></div>
+  <div id="prCtl"><button id="prPrev" title="السابق (←)">‹</button><span id="prNum"></span><button id="prNext" title="التالي (→ أو مسافة)">›</button><button id="prX" title="إنهاء (Esc)">✕</button></div>
+  <div id="prProg"><i id="prBar"></i></div></div>
 <div id="msg"></div>
 <div id="lab"></div><div id="mlab"></div><div id="names"></div>
 
@@ -1499,6 +1503,12 @@
       <div class="cw-leg"><span><i style="background:#dc2626"></i>داخل البناية</span><span><i style="background:#f59e0b"></i>طابور على الباب</span><span><i style="background:#2563eb"></i>بالخارج</span><span><i style="background:#16a34a"></i>باب</span></div>
       <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م، وتكدر تضيف وتحذف أبواب حسب تصميمك («🚪 إضافة باب» ثم اضغط على الجدار) وتنحفظ ويا التصميم. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="cwSheet">➕ أضف للوحة</button><button class="sm" id="cwReset">↺ من جديد</button><button class="sm pri2" id="cwPlay">▶ تشغيل</button></div>
+  </div>
+  <div id="mPres" style="display:none;font-size:13px;width:min(820px,90vw);max-width:100%">
+    <div class="hint" style="margin-bottom:8px">رتّب الشرائح اللي تعرضها جدام اللجنة. «أضف الزاوية الحالية» ياخذ اللقطة بنفس الزاوية والألوان (والليلي / المنفجر إذا شغّالين). أثناء العرض: → أو مسافة للتالي، ← للسابق، Esc للخروج — والريموت مال العرض يشتغل.</div>
+    <div class="pr-add"><button class="sm pri2" id="prAuto">✨ عرض جاهز تلقائي</button><button class="sm" id="prAddView">📷 أضف الزاوية الحالية</button><button class="sm" id="prAddTitle">🏷 عنوان</button><button class="sm" id="prAddOrbit">🔄 دوران</button><button class="sm" id="prAddCmp">⚖ قبل / بعد</button><button class="sm" id="prAddSheet">🖼 اللوحة</button><button class="sm" id="prAddEvac">🚶 الإخلاء</button></div>
+    <div id="prList" class="pr-list"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint" id="prCount"></span><button class="sm pri2" id="prGo" style="font-size:14px;padding:6px 18px">▶ ابدأ العرض</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

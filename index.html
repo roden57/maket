@@ -2404,6 +2404,38 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .cmdk-it.on{background:var(--acc-soft)}.cmdk-it.on b{color:var(--acc)}
 .cmdk-h{font-size:11px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line);background:#f8fafc}
 .cmdk-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .3s}
+/* jury presentation */
+.pr-add{display:flex;flex-wrap:wrap;gap:6px}
+.pr-list{margin-top:8px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pr-row{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.pr-n{font-family:var(--font-mono);color:var(--muted);width:18px;text-align:center}
+.pr-k{font-size:18px}
+.pr-tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pr-tx input,.pr-tx select{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit;font-size:12.5px}
+.pr-tx .pr-title{font-weight:600}
+.pr-btns{display:flex;gap:3px;flex:none}
+.pr-btns .sm{padding:2px 7px}
+#prOv{display:none}
+body.pres #prOv{display:block}
+body.pres #top,body.pres #inspector,body.pres #toolRail,body.pres #camHud,body.pres #status,body.pres #msg,body.pres #lab,body.pres #mlab,body.pres #names,body.pres #cmpBar,body.pres #cmpLeg,body.pres #exBar,body.pres #shZoomBar,body.pres #pins{display:none!important}
+body.pres #v{top:0;bottom:0;right:0;left:0}
+body.pres.sheet-mode #sheetWrap{top:0;bottom:0;right:0}
+#prTitleCard{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:50;background:linear-gradient(180deg,rgba(15,23,42,0) 35%,rgba(15,23,42,.55))}
+.pr-tc{margin-top:auto;margin-bottom:12vh;text-align:center;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.pr-tc-t{font-size:clamp(28px,4.6vw,62px);font-weight:700;line-height:1.2}
+.pr-tc-s{font-size:clamp(15px,1.8vw,24px);margin-top:10px;opacity:.95}
+.pr-tc-l{font-size:clamp(13px,1.3vw,18px);margin-top:6px;opacity:.8}
+#prCap{position:fixed;bottom:34px;right:34px;max-width:min(560px,60vw);background:rgba(255,255,255,.93);border-radius:10px;padding:14px 18px;box-shadow:0 8px 30px rgba(15,23,42,.18);z-index:50;display:none}
+.pr-ct{font-size:clamp(18px,2vw,28px);font-weight:700;color:#0f172a}
+.pr-cn{font-size:clamp(13px,1.2vw,17px);color:#334155;margin-top:4px;line-height:1.6}
+#prCtl{position:fixed;bottom:30px;left:30px;display:flex;gap:6px;align-items:center;z-index:51;opacity:0;transition:opacity .25s;background:rgba(15,23,42,.7);border-radius:20px;padding:4px 8px;color:#fff}
+body.pres-ui #prCtl{opacity:1}
+#prCtl button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:2px 10px;line-height:1}
+#prNum{font-family:var(--font-mono);font-size:13px;min-width:48px;text-align:center;direction:ltr;unicode-bidi:isolate}
+#prCtl{direction:ltr}
+#prProg{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(148,163,184,.25);z-index:51}
+#prProg i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+body.pres #modal{z-index:60}
 </style>
 </head>
 <body>
@@ -3727,6 +3759,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
   <button class="rail-btn" id="tCritic" title="ناقد التصميم: ملاحظات مناخ، إضاءة، كتلة، برنامج، وأنظمة + نقد من Gemini"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ناقد</span></button>
   <button class="rail-btn" id="bCrowd" title="محاكاة حركة الناس والإخلاء على المسقط"><svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="16" cy="9" r="2"/><path d="M7 9v6l-2 5M7 13l3 2M16 12v5l2 4M16 15l-3 2"/></svg><span>حركة</span></button>
+  <button class="rail-btn" id="tPres" title="عرض المناقشة: شرائح بشاشة كاملة وحركة كاميرا ناعمة"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/></svg><span>عرض</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -3751,6 +3784,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 <!-- Bottom Metrics Bar -->
 <footer id="status"></footer>
 
+<div id="prOv"><div id="prTitleCard"></div><div id="prCap"></div>
+  <div id="prCtl"><button id="prPrev" title="السابق (←)">‹</button><span id="prNum"></span><button id="prNext" title="التالي (→ أو مسافة)">›</button><button id="prX" title="إنهاء (Esc)">✕</button></div>
+  <div id="prProg"><i id="prBar"></i></div></div>
 <div id="msg"></div>
 <div id="lab"></div><div id="mlab"></div><div id="names"></div>
 
@@ -3987,6 +4023,12 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
       <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م، وتكدر تضيف وتحذف أبواب حسب تصميمك («🚪 إضافة باب» ثم اضغط على الجدار) وتنحفظ ويا التصميم. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="cwSheet">➕ أضف للوحة</button><button class="sm" id="cwReset">↺ من جديد</button><button class="sm pri2" id="cwPlay">▶ تشغيل</button></div>
   </div>
+  <div id="mPres" style="display:none;font-size:13px;width:min(820px,90vw);max-width:100%">
+    <div class="hint" style="margin-bottom:8px">رتّب الشرائح اللي تعرضها جدام اللجنة. «أضف الزاوية الحالية» ياخذ اللقطة بنفس الزاوية والألوان (والليلي / المنفجر إذا شغّالين). أثناء العرض: → أو مسافة للتالي، ← للسابق، Esc للخروج — والريموت مال العرض يشتغل.</div>
+    <div class="pr-add"><button class="sm pri2" id="prAuto">✨ عرض جاهز تلقائي</button><button class="sm" id="prAddView">📷 أضف الزاوية الحالية</button><button class="sm" id="prAddTitle">🏷 عنوان</button><button class="sm" id="prAddOrbit">🔄 دوران</button><button class="sm" id="prAddCmp">⚖ قبل / بعد</button><button class="sm" id="prAddSheet">🖼 اللوحة</button><button class="sm" id="prAddEvac">🚶 الإخلاء</button></div>
+    <div id="prList" class="pr-list"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint" id="prCount"></span><button class="sm pri2" id="prGo" style="font-size:14px;padding:6px 18px">▶ ابدأ العرض</button></div>
+  </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
     <div class="hint" style="margin-bottom:8px">احفظ تصاميمك ولوحاتك وروابط المراجعة وملاحظاتها في حسابك الشخصي للوصول إليها من أي جهاز.</div>
@@ -4043,40 +4085,41 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="form-ops-logic.js?v=1795854297"></script>
-<script src="context-logic.js?v=1795854297"></script>
-<script src="wind-logic.js?v=1795854297"></script>
-<script src="plan2d-logic.js?v=1795854297"></script>
-<script src="sketch-logic.js?v=1795854297"></script>
-<script src="sketch-image-logic.js?v=1795854297"></script>
-<script src="areas-logic.js?v=1795854297"></script>
-<script src="shadow-heatmap-logic.js?v=1795854297"></script>
-<script src="solar-opt-logic.js?v=1795854297"></script>
-<script src="explode-logic.js?v=1795854297"></script>
-<script src="hand-render-logic.js?v=1795854297"></script>
-<script src="ai-render-logic.js?v=1795854297"></script>
-<script src="night-logic.js?v=1795854297"></script>
-<script src="ar-logic.js?v=1795854297"></script>
-<script src="laser-logic.js?v=1795854297"></script>
-<script src="stl-logic.js?v=1795854297"></script>
-<script src="critic-logic.js?v=1795854297"></script>
-<script src="crowd-logic.js?v=1795854297"></script>
-<script src="view-logic.js?v=1795854297"></script>
-<script src="diff-logic.js?v=1795854297"></script>
-<script src="section-logic.js?v=1795854297"></script>
-<script src="site-logic.js?v=1795854297"></script>
-<script src="facade-logic.js?v=1795854297"></script>
-<script src="mass-logic.js?v=1795854297"></script>
-<script src="analysis-studio-logic.js?v=1795854297"></script>
-<script src="code-check-logic.js?v=1795854297"></script>
-<script src="massing-anim-logic.js?v=1795854297"></script>
-<script src="spatial-program-logic.js?v=1795854297"></script>
-<script src="snap-guides-logic.js?v=1795854297"></script>
-<script src="i18n.js?v=1795854297"></script>
-<script src="occupancy-chart.js?v=1795854297"></script>
-<script src="unsaved-logic.js?v=1795854297"></script>
+<script src="form-ops-logic.js?v=1795854980"></script>
+<script src="context-logic.js?v=1795854980"></script>
+<script src="wind-logic.js?v=1795854980"></script>
+<script src="plan2d-logic.js?v=1795854980"></script>
+<script src="sketch-logic.js?v=1795854980"></script>
+<script src="sketch-image-logic.js?v=1795854980"></script>
+<script src="areas-logic.js?v=1795854980"></script>
+<script src="shadow-heatmap-logic.js?v=1795854980"></script>
+<script src="solar-opt-logic.js?v=1795854980"></script>
+<script src="explode-logic.js?v=1795854980"></script>
+<script src="hand-render-logic.js?v=1795854980"></script>
+<script src="ai-render-logic.js?v=1795854980"></script>
+<script src="night-logic.js?v=1795854980"></script>
+<script src="ar-logic.js?v=1795854980"></script>
+<script src="laser-logic.js?v=1795854980"></script>
+<script src="stl-logic.js?v=1795854980"></script>
+<script src="critic-logic.js?v=1795854980"></script>
+<script src="crowd-logic.js?v=1795854980"></script>
+<script src="view-logic.js?v=1795854980"></script>
+<script src="diff-logic.js?v=1795854980"></script>
+<script src="pres-logic.js?v=1795854980"></script>
+<script src="section-logic.js?v=1795854980"></script>
+<script src="site-logic.js?v=1795854980"></script>
+<script src="facade-logic.js?v=1795854980"></script>
+<script src="mass-logic.js?v=1795854980"></script>
+<script src="analysis-studio-logic.js?v=1795854980"></script>
+<script src="code-check-logic.js?v=1795854980"></script>
+<script src="massing-anim-logic.js?v=1795854980"></script>
+<script src="spatial-program-logic.js?v=1795854980"></script>
+<script src="snap-guides-logic.js?v=1795854980"></script>
+<script src="i18n.js?v=1795854980"></script>
+<script src="occupancy-chart.js?v=1795854980"></script>
+<script src="unsaved-logic.js?v=1795854980"></script>
 <script>
-(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795854297';document.body.appendChild(s)}
+(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795854980';document.body.appendChild(s)}
 if(!q)return go();var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#0f172a;z-index:99;font:600 16px "IBM Plex Sans Arabic",Tajawal,sans-serif';ov.textContent=(window.L?L('جارٍ فتح التصميم…','Opening design…'):'جارٍ فتح التصميم…');document.body.appendChild(ov);
 fetch('https://kwoftzpxtytcgahsgjro.supabase.co/rest/v1/reviews?select=*&id=eq.'+encodeURIComponent(q),{headers:{apikey:'sb_publishable_YHx-GmgyEdNhCqhf98Ds2w_oCZAMMDp'}}).then(function(r){return r.json()}).then(function(j){if(j&&j[0])window.MC3D_REVIEW={name:j[0].name,st:j[0].st,key:q,remote:true};else alert((window.L?L('هذا الرابط غير صالح — يُرجى التحقق من الرابط','Invalid review link — please check the URL'):'هذا الرابط غير صالح — يُرجى التحقق من الرابط'))}).catch(function(){alert((window.L?L('تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت','Unable to open design — check your internet connection'):'تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت'))}).then(function(){ov.remove();go()})})();
 </script>

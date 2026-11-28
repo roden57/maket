@@ -2404,6 +2404,38 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .cmdk-it.on{background:var(--acc-soft)}.cmdk-it.on b{color:var(--acc)}
 .cmdk-h{font-size:11px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line);background:#f8fafc}
 .cmdk-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .3s}
+/* jury presentation */
+.pr-add{display:flex;flex-wrap:wrap;gap:6px}
+.pr-list{margin-top:8px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pr-row{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.pr-n{font-family:var(--font-mono);color:var(--muted);width:18px;text-align:center}
+.pr-k{font-size:18px}
+.pr-tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pr-tx input,.pr-tx select{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit;font-size:12.5px}
+.pr-tx .pr-title{font-weight:600}
+.pr-btns{display:flex;gap:3px;flex:none}
+.pr-btns .sm{padding:2px 7px}
+#prOv{display:none}
+body.pres #prOv{display:block}
+body.pres #top,body.pres #inspector,body.pres #toolRail,body.pres #camHud,body.pres #status,body.pres #msg,body.pres #lab,body.pres #mlab,body.pres #names,body.pres #cmpBar,body.pres #cmpLeg,body.pres #exBar,body.pres #shZoomBar,body.pres #pins{display:none!important}
+body.pres #v{top:0;bottom:0;right:0;left:0}
+body.pres.sheet-mode #sheetWrap{top:0;bottom:0;right:0}
+#prTitleCard{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:50;background:linear-gradient(180deg,rgba(15,23,42,0) 35%,rgba(15,23,42,.55))}
+.pr-tc{margin-top:auto;margin-bottom:12vh;text-align:center;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.pr-tc-t{font-size:clamp(28px,4.6vw,62px);font-weight:700;line-height:1.2}
+.pr-tc-s{font-size:clamp(15px,1.8vw,24px);margin-top:10px;opacity:.95}
+.pr-tc-l{font-size:clamp(13px,1.3vw,18px);margin-top:6px;opacity:.8}
+#prCap{position:fixed;bottom:34px;right:34px;max-width:min(560px,60vw);background:rgba(255,255,255,.93);border-radius:10px;padding:14px 18px;box-shadow:0 8px 30px rgba(15,23,42,.18);z-index:50;display:none}
+.pr-ct{font-size:clamp(18px,2vw,28px);font-weight:700;color:#0f172a}
+.pr-cn{font-size:clamp(13px,1.2vw,17px);color:#334155;margin-top:4px;line-height:1.6}
+#prCtl{position:fixed;bottom:30px;left:30px;display:flex;gap:6px;align-items:center;z-index:51;opacity:0;transition:opacity .25s;background:rgba(15,23,42,.7);border-radius:20px;padding:4px 8px;color:#fff}
+body.pres-ui #prCtl{opacity:1}
+#prCtl button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:2px 10px;line-height:1}
+#prNum{font-family:var(--font-mono);font-size:13px;min-width:48px;text-align:center;direction:ltr;unicode-bidi:isolate}
+#prCtl{direction:ltr}
+#prProg{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(148,163,184,.25);z-index:51}
+#prProg i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+body.pres #modal{z-index:60}
 </style>
 </head>
 <body>
@@ -3727,6 +3759,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   <button class="rail-btn" id="tExp" title="منظور منفجر: كل طابق منفصل (Esc للخروج)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l8 4 8-4-8-4z"/><path d="M4 11l8 4 8-4-8-4z" opacity=".7"/><path d="M4 5l8 4 8-4-8-4z" opacity=".45"/></svg><span>منفجر</span></button>
   <button class="rail-btn" id="tCritic" title="ناقد التصميم: ملاحظات مناخ، إضاءة، كتلة، برنامج، وأنظمة + نقد من Gemini"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ناقد</span></button>
   <button class="rail-btn" id="bCrowd" title="محاكاة حركة الناس والإخلاء على المسقط"><svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="16" cy="9" r="2"/><path d="M7 9v6l-2 5M7 13l3 2M16 12v5l2 4M16 15l-3 2"/></svg><span>حركة</span></button>
+  <button class="rail-btn" id="tPres" title="عرض المناقشة: شرائح بشاشة كاملة وحركة كاميرا ناعمة"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/></svg><span>عرض</span></button>
 </div>
 
 <!-- Floating Bottom-Left Camera HUD -->
@@ -3751,6 +3784,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 <!-- Bottom Metrics Bar -->
 <footer id="status"></footer>
 
+<div id="prOv"><div id="prTitleCard"></div><div id="prCap"></div>
+  <div id="prCtl"><button id="prPrev" title="السابق (←)">‹</button><span id="prNum"></span><button id="prNext" title="التالي (→ أو مسافة)">›</button><button id="prX" title="إنهاء (Esc)">✕</button></div>
+  <div id="prProg"><i id="prBar"></i></div></div>
 <div id="msg"></div>
 <div id="lab"></div><div id="mlab"></div><div id="names"></div>
 
@@ -3986,6 +4022,12 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
       <div class="cw-leg"><span><i style="background:#dc2626"></i>داخل البناية</span><span><i style="background:#f59e0b"></i>طابور على الباب</span><span><i style="background:#2563eb"></i>بالخارج</span><span><i style="background:#16a34a"></i>باب</span></div>
       <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م، وتكدر تضيف وتحذف أبواب حسب تصميمك («🚪 إضافة باب» ثم اضغط على الجدار) وتنحفظ ويا التصميم. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="cwSheet">➕ أضف للوحة</button><button class="sm" id="cwReset">↺ من جديد</button><button class="sm pri2" id="cwPlay">▶ تشغيل</button></div>
+  </div>
+  <div id="mPres" style="display:none;font-size:13px;width:min(820px,90vw);max-width:100%">
+    <div class="hint" style="margin-bottom:8px">رتّب الشرائح اللي تعرضها جدام اللجنة. «أضف الزاوية الحالية» ياخذ اللقطة بنفس الزاوية والألوان (والليلي / المنفجر إذا شغّالين). أثناء العرض: → أو مسافة للتالي، ← للسابق، Esc للخروج — والريموت مال العرض يشتغل.</div>
+    <div class="pr-add"><button class="sm pri2" id="prAuto">✨ عرض جاهز تلقائي</button><button class="sm" id="prAddView">📷 أضف الزاوية الحالية</button><button class="sm" id="prAddTitle">🏷 عنوان</button><button class="sm" id="prAddOrbit">🔄 دوران</button><button class="sm" id="prAddCmp">⚖ قبل / بعد</button><button class="sm" id="prAddSheet">🖼 اللوحة</button><button class="sm" id="prAddEvac">🚶 الإخلاء</button></div>
+    <div id="prList" class="pr-list"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint" id="prCount"></span><button class="sm pri2" id="prGo" style="font-size:14px;padding:6px 18px">▶ ابدأ العرض</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
@@ -7780,6 +7822,73 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   const LABELS = { same: 'بدون تغيير', changed: 'تغيّرت', meta: 'تغيّر الاسم/الوظيفة/المادة', added: 'جديدة', removed: 'انحذفت' };
 
   return { compare, changesOf, iou, COLORS, LABELS };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_PRES = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Jury presentation ("عرض المناقشة"): an ordered list of slides saved with the design, played full screen with
+  // smooth camera moves. Slide kinds:
+  //   title   – project title card over a view          view – a saved camera + display mode (colours, night, exploded)
+  //   orbit   – slow turn around the building            compare – before/after split with diff colours
+  //   sheet   – the presentation sheet                   evac – the evacuation simulation running
+  // A slide: {id, k, title, note, cam?:{p,t,fov,o?}, mode?:{color, night, explode}, other?: design name}
+
+  const KINDS = {
+    title: 'عنوان المشروع', view: 'لقطة', orbit: 'دوران حول المبنى', compare: 'مقارنة قبل / بعد', sheet: 'اللوحة', evac: 'محاكاة الإخلاء',
+  };
+  const COLORS = ['white', 'fn', 'mat', 'xray'];
+  let seq = 0;
+  const uid = () => 's' + Date.now().toString(36) + (seq++).toString(36);
+
+  function clean(s) {
+    if (!s || typeof s !== 'object' || !KINDS[s.k]) return null;
+    const o = { id: String(s.id || uid()), k: s.k, title: String(s.title || '').slice(0, 120), note: String(s.note || '').slice(0, 400) };
+    if (s.cam && Array.isArray(s.cam.p) && Array.isArray(s.cam.t)) o.cam = { p: s.cam.p.slice(0, 3).map(Number), t: s.cam.t.slice(0, 3).map(Number), fov: Number(s.cam.fov) || 35, o: !!s.cam.o, om: s.cam.om || undefined, ci: s.cam.ci || undefined };
+    const m = s.mode || {};
+    o.mode = { color: COLORS.includes(m.color) ? m.color : 'white', night: !!m.night, explode: !!m.explode };
+    if (s.k === 'compare' && s.other) o.other = String(s.other);
+    return o;
+  }
+  function normalize(list) { return (Array.isArray(list) ? list : []).map(clean).filter(Boolean); }
+
+  /** the auto deck: what to show, in a jury-friendly order (the app fills in the cameras) */
+  function autoPlan(info) {
+    const I = info || {}, L = [];
+    L.push({ k: 'title', v: 'iso', title: I.title || 'المشروع', note: [I.designer, I.org].filter(Boolean).join(' · '), mode: { color: 'white' } });
+    L.push({ k: 'view', v: 'top', title: 'الموقع والمسقط العام', note: 'توزيع الكتل على الموقع والفناءات والحركة', mode: { color: 'fn' } });
+    L.push({ k: 'view', v: 'iso', title: 'الكتلة', note: 'التكوين العام وتدرج الارتفاعات', mode: { color: 'white' } });
+    L.push({ k: 'view', v: 'eye', title: 'بمستوى الإنسان', note: 'كيف يشوف الزائر المبنى من المدخل', mode: { color: 'white' } });
+    L.push({ k: 'view', v: 'iso', title: 'التوزيع الوظيفي', note: 'الوظائف بالألوان', mode: { color: 'fn', explode: true } });
+    L.push({ k: 'view', v: 'iso2', title: 'المنظر الليلي', note: '', mode: { color: 'white', night: true } });
+    if (I.other) L.push({ k: 'compare', title: 'تطوّر التصميم', note: 'قبل وبعد: الأخضر جديد، الأحمر محذوف، البرتقالي متغيّر', other: I.other });
+    if (I.hasEvac) L.push({ k: 'evac', title: 'الإخلاء والحركة', note: 'محاكاة تقريبية لزمن الإخلاء والأبواب الأزحم' });
+    L.push({ k: 'orbit', v: 'iso', title: 'الختام', note: I.title || '', mode: { color: 'white' } });
+    if (I.hasSheet) L.push({ k: 'sheet', title: 'اللوحة النهائية', note: '' });
+    return L;
+  }
+
+  function move(list, i, d) { const L = list.slice(), j = i + d; if (i < 0 || j < 0 || i >= L.length || j >= L.length) return L; [L[i], L[j]] = [L[j], L[i]]; return L; }
+
+  const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  /** camera in between two saved ones (positions and targets eased; field of view too) */
+  function lerpCam(a, b, t) {
+    const e = ease(Math.max(0, Math.min(1, t))), L = (x, y) => x + (y - x) * e;
+    return { p: a.p.map((v, i) => L(v, b.p[i])), t: a.t.map((v, i) => L(v, b.t[i])), fov: L(a.fov || 35, b.fov || 35) };
+  }
+  /** a sensible move time: longer for far moves, 0.9–2.4 s */
+  function moveTime(a, b) {
+    if (!a || !b) return 0;
+    const d = Math.hypot(...a.p.map((v, i) => v - b.p[i])) + Math.hypot(...a.t.map((v, i) => v - b.t[i]));
+    return Math.max(0.9, Math.min(2.4, 0.9 + d / 120));
+  }
+
+  return { KINDS, normalize, clean, autoPlan, move, lerpCam, moveTime, ease, uid };
 });
 
 </script>
@@ -13508,7 +13617,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],pres:['mPres','عرض المناقشة'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -15040,7 +15149,7 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // view buttons / keys reset every view to that angle
 {const _view=view;view=function(){const r=_view.apply(this,arguments);if(cmp.on)cmpCamsFromMain();return r}}
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
-addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
+addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'&&!(typeof PR!=='undefined'&&PR.on)){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
 // ================= EXPLODED AXONOMETRIC (left rail «منفجر») =================
 // One click: every building mass splits into floor plates, each storey level lifted by a gap (explode-logic.js),
@@ -15147,7 +15256,7 @@ $('hdSave').onclick=async()=>{const cv=$('hdCv');const blob=await new Promise(r=
 $('hdSheet').onclick=()=>{const cv=$('hdCv');sPush();const it=addImgItem({data:cv.toDataURL('image/jpeg',.92),ar:cv.height/cv.width},null,handName());setSSel([it.id]);if(sheetOpen)renderSheet();
  $('modal').style.display='none';flash(L('أُضيفت الرسمة إلى اللوحة ✓ — افتح اللوحة لترتيبها','Added to the sheet ✓'))};
 
-addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
+addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on&&!(typeof PR!=='undefined'&&PR.on)){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
 
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
 // solar-opt-logic.js searches orientation / small turns / floor moves that lower the direct summer sun on the walls
@@ -17599,4 +17708,89 @@ function cmdRun(it){if(!it)return;cmdClose();if(it.t!=='rail'){const tab=documen
  setTimeout(()=>{it.b.scrollIntoView({block:'center',behavior:'smooth'});it.b.classList.add('cmdk-flash');setTimeout(()=>it.b.classList.remove('cmdk-flash'),1400);if(!it.b.disabled)it.b.click()},180)}
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.code==='KeyK'||e.key==='k'||e.key==='K')){e.preventDefault();e.stopImmediatePropagation();const o=$('cmdk');o&&o.style.display==='flex'?cmdClose():cmdOpen()}},true);
 if($('bCmdK'))$('bCmdK').onclick=cmdOpen;
+
+// ================= JURY PRESENTATION («عرض المناقشة») =================
+// pres-logic.js keeps the slide list (state.pres, saved with the design). The editor builds it (current view, title,
+// orbit, before/after, sheet, evacuation, or an automatic deck); the player goes full screen, hides the interface and
+// moves the camera smoothly between slides. → / Space / PageDown next, ← / PageUp back, Esc ends (clickers work).
+const PR={on:false,i:0,keep:null,tw:0,hideT:0};
+const presList=()=>{state.pres=MC3D_PRES.normalize(state.pres);return state.pres};
+function presSave(fn){snap(true);fn();state.pres=MC3D_PRES.normalize(state.pres);save()}
+function presCam(){if(isPlan)return {p:C.position.toArray(),t:O.target.toArray(),fov:camP.fov,o:true,om:orthoMode,ci:Object.assign(camInfo(),{up:camO.up.toArray()})};
+ return {p:camP.position.toArray(),t:O.target.toArray(),fov:camP.fov}}
+function presMode(){return {color:colorMode==='xray'||colorMode==='mat'||colorMode==='fn'?colorMode:'white',night:!!(typeof nightOn!=='undefined'&&nightOn),explode:!!(typeof exOn!=='undefined'&&exOn)}}
+const PR_IC={title:'🏷',view:'📷',orbit:'🔄',compare:'⚖',sheet:'🖼',evac:'🚶'};
+function presEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function presEdit(){if(cmp.on)closeSplit();modal('pres');presRender()}
+function presRender(){const SL=presList(),others=Object.keys(designs).filter(k=>k!==curName);
+ $('prList').innerHTML=SL.length?SL.map((s,i)=>`<div class="pr-row" data-i="${i}"><span class="pr-n">${i+1}</span><span class="pr-k" title="${MC3D_PRES.KINDS[s.k]}">${PR_IC[s.k]}</span>
+  <div class="pr-tx"><input class="pr-title" value="${presEsc(s.title)}" placeholder="${MC3D_PRES.KINDS[s.k]}"><input class="pr-note" value="${presEsc(s.note)}" placeholder="${L('ملاحظة تحت العنوان (اختياري)','Caption (optional)')}">
+  ${s.k==='compare'?`<select class="pr-other">${others.map(k=>`<option${k===s.other?' selected':''}>${presEsc(k)}</option>`).join('')}</select>`:''}</div>
+  <div class="pr-btns">${s.cam?`<button class="sm pr-cam" title="${L('حدّث اللقطة بالزاوية والألوان الحالية','Use the current view')}">🎯</button>`:''}<button class="sm pr-up" title="${L('لفوق','Up')}">↑</button><button class="sm pr-dn" title="${L('لجوّه','Down')}">↓</button><button class="sm pr-go" title="${L('ابدأ من هنا','Start here')}">▶</button><button class="sm pr-del" title="${L('حذف','Delete')}">✕</button></div></div>`).join('')
+  :`<div class="hint" style="padding:16px;text-align:center">${L('ما اكو شرائح بعد — اضغط «✨ عرض جاهز» أو أضف لقطات','No slides yet — use «✨ Auto deck» or add views')}</div>`;
+ $('prAddCmp').disabled=!others.length;$('prGo').disabled=!SL.length;$('prCount').textContent=SL.length?L(`${SL.length} شريحة`,`${SL.length} slides`):'';
+ $('prList').querySelectorAll('.pr-row').forEach(r=>{const i=+r.dataset.i;
+  r.querySelector('.pr-title').onchange=e=>presSave(()=>{state.pres[i].title=e.target.value});
+  r.querySelector('.pr-note').onchange=e=>presSave(()=>{state.pres[i].note=e.target.value});
+  const os=r.querySelector('.pr-other');if(os)os.onchange=e=>presSave(()=>{state.pres[i].other=e.target.value});
+  const cb=r.querySelector('.pr-cam');if(cb)cb.onclick=()=>{presSave(()=>{state.pres[i].cam=presCam();state.pres[i].mode=presMode()});flash(L('🎯 انحدّثت اللقطة بالزاوية الحالية','🎯 View updated'))};
+  r.querySelector('.pr-up').onclick=()=>{presSave(()=>{state.pres=MC3D_PRES.move(state.pres,i,-1)});presRender()};
+  r.querySelector('.pr-dn').onclick=()=>{presSave(()=>{state.pres=MC3D_PRES.move(state.pres,i,1)});presRender()};
+  r.querySelector('.pr-del').onclick=()=>{presSave(()=>{state.pres.splice(i,1)});presRender()};
+  r.querySelector('.pr-go').onclick=()=>presStart(i)})}
+function presAdd(k,extra){presSave(()=>{const s=Object.assign({id:MC3D_PRES.uid(),k,title:'',note:''},extra||{});if(k!=='compare'&&k!=='sheet'&&k!=='evac'){s.cam=presCam();s.mode=presMode()}state.pres=presList().concat([s])});presRender();
+ const r=$('prList').lastElementChild;if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'})}
+$('prAddView').onclick=()=>presAdd('view');
+$('prAddTitle').onclick=()=>presAdd('title',{title:(state.meta&&state.meta.title)||curName,note:[state.meta&&state.meta.designer,state.meta&&state.meta.org].filter(Boolean).join(' · ')});
+$('prAddOrbit').onclick=()=>presAdd('orbit');
+$('prAddCmp').onclick=()=>{const o=Object.keys(designs).filter(k=>k!==curName);if(o.length)presAdd('compare',{other:o[0],title:L('تطوّر التصميم','Design evolution')})};
+$('prAddSheet').onclick=()=>presAdd('sheet',{title:L('اللوحة','Sheet')});
+$('prAddEvac').onclick=()=>presAdd('evac',{title:L('الإخلاء والحركة','Evacuation')});
+$('prAuto').onclick=e=>{const go=()=>{const keepCam=presCam(),keepMode=presMode(),others=Object.keys(designs).filter(k=>k!==curName),m=state.meta||{};
+  const plan=MC3D_PRES.autoPlan({title:m.title&&m.title!=='مشروع معماري'?m.title:curName,designer:m.designer,org:m.org,other:others.find(k=>/محسّن|قديم|old|v1/i.test(k))||null,hasSheet:!!(sheet&&sheet.items&&sheet.items.length),hasEvac:true});
+  const out=plan.map(p=>{const s={id:MC3D_PRES.uid(),k:p.k,title:p.title,note:p.note,mode:p.mode,other:p.other};if(p.v){if(p.v==='iso2')view('iso',2);else view(p.v,0);s.cam=presCam()}return s});
+  presSave(()=>{state.pres=out});presApplyCam(keepCam,0);presApplyMode(keepMode);presRender();flash(L(`✨ انعمل عرض من ${out.length} شريحة — عدّل العناوين واللقطات حسب كيفك`,`✨ ${out.length}-slide deck ready`))};
+ if(presList().length)arm(e.currentTarget,go);else go()};
+$('prGo').onclick=()=>presStart(0);
+$('tPres').onclick=presEdit;
+
+// ---- player ----
+function presApplyMode(m){if(!m)return;if(colorMode!==m.color)setColor(m.color);
+ if(typeof nightOn!=='undefined'&&nightOn!==!!m.night){nightOn=!!m.night;nightBuild();nightSync()}
+ if(typeof exOn!=='undefined'&&exOn!==!!m.explode)exSet(!!m.explode)}
+function presApplyCam(cam,dur){cancelAnimationFrame(PR.tw);if(!cam)return;
+ if(cam.o&&cam.ci){camO.up.fromArray(cam.ci.up||[0,0,-1]);usePlan(false);usePlan(cam.om||'top');O.target.fromArray(cam.t);setCam(cam.ci,1);fit();O.update();return}
+ if(isPlan)usePlan(false);const from={p:camP.position.toArray(),t:O.target.toArray(),fov:camP.fov},T=dur===undefined?MC3D_PRES.moveTime(from,cam):dur;
+ const put=c=>{camP.position.fromArray(c.p);O.target.fromArray(c.t);camP.fov=c.fov;camP.updateProjectionMatrix();camP.lookAt(O.target)};
+ if(!T){put(cam);O.update();return}const t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/(T*1000));put(MC3D_PRES.lerpCam(from,cam,k));if(k<1)PR.tw=requestAnimationFrame(step);else O.update()};PR.tw=requestAnimationFrame(step)}
+function presLeaveSlide(){O.autoRotate=false;if(cmp.on)closeSplit();if(sheetOpen)openSheet(false);
+ if(typeof cw!=='undefined'&&cw.on){cw.on=false;cancelAnimationFrame(cw.raf)}if($('modal').style.display==='flex')$('modal').style.display='none'}
+function presShow(i){const SL=presList();if(!SL.length)return;i=Math.max(0,Math.min(SL.length-1,i));PR.i=i;const s=SL[i];presLeaveSlide();
+ if(s.mode)presApplyMode(s.mode);
+ if(s.k==='compare'&&s.other&&designs[s.other]){openSplit([curName,s.other]);cmp.diff=true;cmpRebuildAll()}
+ else if(s.k==='sheet'){openSheet(true)}
+ else if(s.k==='evac'){$('bCrowd').click();setTimeout(()=>{if(PR.on&&PR.i===i&&!cw.on)$('cwPlay').click()},500)}
+ else if(s.cam){presApplyCam(s.cam);if(s.k==='orbit')setTimeout(()=>{if(PR.on&&PR.i===i){O.autoRotate=true;O.autoRotateSpeed=.55}},1400)}
+ const t=$('prTitleCard'),cap=$('prCap');
+ if(s.k==='title'){t.style.display='flex';cap.style.display='none';const m=state.meta||{};
+  t.innerHTML=`<div class="pr-tc"><div class="pr-tc-t">${presEsc(s.title||m.title||curName)}</div>${s.note?`<div class="pr-tc-s">${presEsc(s.note)}</div>`:''}${m.location?`<div class="pr-tc-l">${presEsc(m.location)}</div>`:''}</div>`}
+ else{t.style.display='none';cap.style.display=s.title||s.note?'block':'none';cap.innerHTML=`${s.title?`<div class="pr-ct">${presEsc(s.title)}</div>`:''}${s.note?`<div class="pr-cn">${presEsc(s.note)}</div>`:''}`}
+ $('prNum').textContent=`${i+1} / ${SL.length}`;$('prBar').style.width=((i+1)/SL.length*100)+'%'}
+function presStart(i){const SL=presList();if(!SL.length)return flash(L('ما اكو شرائح','No slides'));$('modal').style.display='none';
+ PR.keep={cam:presCam(),mode:presMode(),insp:document.body.classList.contains('insp-closed')};PR.on=true;document.body.classList.add('pres');
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ setTool&&setTool('select');clearSel();refresh();setTimeout(()=>{fit();presShow(i||0)},120);presPoke()}
+function presEnd(){if(!PR.on)return;PR.on=false;presLeaveSlide();document.body.classList.remove('pres');$('prTitleCard').style.display='none';
+ try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+ const k=PR.keep;setTimeout(()=>{fit();if(k){presApplyMode(k.mode);presApplyCam(k.cam,0)}},150)}
+function presPoke(){document.body.classList.add('pres-ui');clearTimeout(PR.hideT);PR.hideT=setTimeout(()=>document.body.classList.remove('pres-ui'),2200)}
+$('prPrev').onclick=()=>presShow(PR.i-1);$('prNext').onclick=()=>presShow(PR.i+1);$('prX').onclick=presEnd;
+addEventListener('mousemove',()=>{if(PR.on)presPoke()});
+addEventListener('keydown',e=>{if(!PR.on)return;const k=e.key;
+ if(k==='ArrowRight'||k==='ArrowDown'||k===' '||k==='PageDown'||k==='Enter'){e.preventDefault();e.stopImmediatePropagation();presShow(PR.i+1)}
+ else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();presShow(PR.i-1)}
+ else if(k==='Escape'){e.preventDefault();e.stopImmediatePropagation();presEnd()}
+ else if(k==='Home'){e.preventDefault();presShow(0)}else if(k==='End'){e.preventDefault();presShow(presList().length-1)}},true);
+document.addEventListener('fullscreenchange',()=>{if(PR.on&&!document.fullscreenElement){setTimeout(fit,100)}});
 </script></body></html>

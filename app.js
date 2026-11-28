@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],pres:['mPres','عرض المناقشة'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -2140,7 +2140,7 @@ function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return
 // view buttons / keys reset every view to that angle
 {const _view=view;view=function(){const r=_view.apply(this,arguments);if(cmp.on)cmpCamsFromMain();return r}}
 // Esc leaves compare mode even when the keyboard focus is inside a view's design list
-addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
+addEventListener('keydown',e=>{if(cmp.on&&e.key==='Escape'&&!(typeof PR!=='undefined'&&PR.on)){e.preventDefault();e.stopImmediatePropagation();closeSplit()}},true);
 $('tCmp').onclick=()=>cmp.on?closeSplit():openSplit();
 // ================= EXPLODED AXONOMETRIC (left rail «منفجر») =================
 // One click: every building mass splits into floor plates, each storey level lifted by a gap (explode-logic.js),
@@ -2247,7 +2247,7 @@ $('hdSave').onclick=async()=>{const cv=$('hdCv');const blob=await new Promise(r=
 $('hdSheet').onclick=()=>{const cv=$('hdCv');sPush();const it=addImgItem({data:cv.toDataURL('image/jpeg',.92),ar:cv.height/cv.width},null,handName());setSSel([it.id]);if(sheetOpen)renderSheet();
  $('modal').style.display='none';flash(L('أُضيفت الرسمة إلى اللوحة ✓ — افتح اللوحة لترتيبها','Added to the sheet ✓'))};
 
-addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
+addEventListener('keydown',e=>{if(exOn&&e.key==='Escape'&&!cmp.on&&!(typeof PR!=='undefined'&&PR.on)){e.preventDefault();e.stopImmediatePropagation();exSet(false)}},true);
 
 // ================= SOLAR OPTIMISER (sun tab «المحسّن الشمسي التلقائي») =================
 // solar-opt-logic.js searches orientation / small turns / floor moves that lower the direct summer sun on the walls
@@ -4699,3 +4699,88 @@ function cmdRun(it){if(!it)return;cmdClose();if(it.t!=='rail'){const tab=documen
  setTimeout(()=>{it.b.scrollIntoView({block:'center',behavior:'smooth'});it.b.classList.add('cmdk-flash');setTimeout(()=>it.b.classList.remove('cmdk-flash'),1400);if(!it.b.disabled)it.b.click()},180)}
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.code==='KeyK'||e.key==='k'||e.key==='K')){e.preventDefault();e.stopImmediatePropagation();const o=$('cmdk');o&&o.style.display==='flex'?cmdClose():cmdOpen()}},true);
 if($('bCmdK'))$('bCmdK').onclick=cmdOpen;
+
+// ================= JURY PRESENTATION («عرض المناقشة») =================
+// pres-logic.js keeps the slide list (state.pres, saved with the design). The editor builds it (current view, title,
+// orbit, before/after, sheet, evacuation, or an automatic deck); the player goes full screen, hides the interface and
+// moves the camera smoothly between slides. → / Space / PageDown next, ← / PageUp back, Esc ends (clickers work).
+const PR={on:false,i:0,keep:null,tw:0,hideT:0};
+const presList=()=>{state.pres=MC3D_PRES.normalize(state.pres);return state.pres};
+function presSave(fn){snap(true);fn();state.pres=MC3D_PRES.normalize(state.pres);save()}
+function presCam(){if(isPlan)return {p:C.position.toArray(),t:O.target.toArray(),fov:camP.fov,o:true,om:orthoMode,ci:Object.assign(camInfo(),{up:camO.up.toArray()})};
+ return {p:camP.position.toArray(),t:O.target.toArray(),fov:camP.fov}}
+function presMode(){return {color:colorMode==='xray'||colorMode==='mat'||colorMode==='fn'?colorMode:'white',night:!!(typeof nightOn!=='undefined'&&nightOn),explode:!!(typeof exOn!=='undefined'&&exOn)}}
+const PR_IC={title:'🏷',view:'📷',orbit:'🔄',compare:'⚖',sheet:'🖼',evac:'🚶'};
+function presEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function presEdit(){if(cmp.on)closeSplit();modal('pres');presRender()}
+function presRender(){const SL=presList(),others=Object.keys(designs).filter(k=>k!==curName);
+ $('prList').innerHTML=SL.length?SL.map((s,i)=>`<div class="pr-row" data-i="${i}"><span class="pr-n">${i+1}</span><span class="pr-k" title="${MC3D_PRES.KINDS[s.k]}">${PR_IC[s.k]}</span>
+  <div class="pr-tx"><input class="pr-title" value="${presEsc(s.title)}" placeholder="${MC3D_PRES.KINDS[s.k]}"><input class="pr-note" value="${presEsc(s.note)}" placeholder="${L('ملاحظة تحت العنوان (اختياري)','Caption (optional)')}">
+  ${s.k==='compare'?`<select class="pr-other">${others.map(k=>`<option${k===s.other?' selected':''}>${presEsc(k)}</option>`).join('')}</select>`:''}</div>
+  <div class="pr-btns">${s.cam?`<button class="sm pr-cam" title="${L('حدّث اللقطة بالزاوية والألوان الحالية','Use the current view')}">🎯</button>`:''}<button class="sm pr-up" title="${L('لفوق','Up')}">↑</button><button class="sm pr-dn" title="${L('لجوّه','Down')}">↓</button><button class="sm pr-go" title="${L('ابدأ من هنا','Start here')}">▶</button><button class="sm pr-del" title="${L('حذف','Delete')}">✕</button></div></div>`).join('')
+  :`<div class="hint" style="padding:16px;text-align:center">${L('ما اكو شرائح بعد — اضغط «✨ عرض جاهز» أو أضف لقطات','No slides yet — use «✨ Auto deck» or add views')}</div>`;
+ $('prAddCmp').disabled=!others.length;$('prGo').disabled=!SL.length;$('prCount').textContent=SL.length?L(`${SL.length} شريحة`,`${SL.length} slides`):'';
+ $('prList').querySelectorAll('.pr-row').forEach(r=>{const i=+r.dataset.i;
+  r.querySelector('.pr-title').onchange=e=>presSave(()=>{state.pres[i].title=e.target.value});
+  r.querySelector('.pr-note').onchange=e=>presSave(()=>{state.pres[i].note=e.target.value});
+  const os=r.querySelector('.pr-other');if(os)os.onchange=e=>presSave(()=>{state.pres[i].other=e.target.value});
+  const cb=r.querySelector('.pr-cam');if(cb)cb.onclick=()=>{presSave(()=>{state.pres[i].cam=presCam();state.pres[i].mode=presMode()});flash(L('🎯 انحدّثت اللقطة بالزاوية الحالية','🎯 View updated'))};
+  r.querySelector('.pr-up').onclick=()=>{presSave(()=>{state.pres=MC3D_PRES.move(state.pres,i,-1)});presRender()};
+  r.querySelector('.pr-dn').onclick=()=>{presSave(()=>{state.pres=MC3D_PRES.move(state.pres,i,1)});presRender()};
+  r.querySelector('.pr-del').onclick=()=>{presSave(()=>{state.pres.splice(i,1)});presRender()};
+  r.querySelector('.pr-go').onclick=()=>presStart(i)})}
+function presAdd(k,extra){presSave(()=>{const s=Object.assign({id:MC3D_PRES.uid(),k,title:'',note:''},extra||{});if(k!=='compare'&&k!=='sheet'&&k!=='evac'){s.cam=presCam();s.mode=presMode()}state.pres=presList().concat([s])});presRender();
+ const r=$('prList').lastElementChild;if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'})}
+$('prAddView').onclick=()=>presAdd('view');
+$('prAddTitle').onclick=()=>presAdd('title',{title:(state.meta&&state.meta.title)||curName,note:[state.meta&&state.meta.designer,state.meta&&state.meta.org].filter(Boolean).join(' · ')});
+$('prAddOrbit').onclick=()=>presAdd('orbit');
+$('prAddCmp').onclick=()=>{const o=Object.keys(designs).filter(k=>k!==curName);if(o.length)presAdd('compare',{other:o[0],title:L('تطوّر التصميم','Design evolution')})};
+$('prAddSheet').onclick=()=>presAdd('sheet',{title:L('اللوحة','Sheet')});
+$('prAddEvac').onclick=()=>presAdd('evac',{title:L('الإخلاء والحركة','Evacuation')});
+$('prAuto').onclick=e=>{const go=()=>{const keepCam=presCam(),keepMode=presMode(),others=Object.keys(designs).filter(k=>k!==curName),m=state.meta||{};
+  const plan=MC3D_PRES.autoPlan({title:m.title&&m.title!=='مشروع معماري'?m.title:curName,designer:m.designer,org:m.org,other:others.find(k=>/محسّن|قديم|old|v1/i.test(k))||null,hasSheet:!!(sheet&&sheet.items&&sheet.items.length),hasEvac:true});
+  const out=plan.map(p=>{const s={id:MC3D_PRES.uid(),k:p.k,title:p.title,note:p.note,mode:p.mode,other:p.other};if(p.v){if(p.v==='iso2')view('iso',2);else view(p.v,0);s.cam=presCam()}return s});
+  presSave(()=>{state.pres=out});presApplyCam(keepCam,0);presApplyMode(keepMode);presRender();flash(L(`✨ انعمل عرض من ${out.length} شريحة — عدّل العناوين واللقطات حسب كيفك`,`✨ ${out.length}-slide deck ready`))};
+ if(presList().length)arm(e.currentTarget,go);else go()};
+$('prGo').onclick=()=>presStart(0);
+$('tPres').onclick=presEdit;
+
+// ---- player ----
+function presApplyMode(m){if(!m)return;if(colorMode!==m.color)setColor(m.color);
+ if(typeof nightOn!=='undefined'&&nightOn!==!!m.night){nightOn=!!m.night;nightBuild();nightSync()}
+ if(typeof exOn!=='undefined'&&exOn!==!!m.explode)exSet(!!m.explode)}
+function presApplyCam(cam,dur){cancelAnimationFrame(PR.tw);if(!cam)return;
+ if(cam.o&&cam.ci){camO.up.fromArray(cam.ci.up||[0,0,-1]);usePlan(false);usePlan(cam.om||'top');O.target.fromArray(cam.t);setCam(cam.ci,1);fit();O.update();return}
+ if(isPlan)usePlan(false);const from={p:camP.position.toArray(),t:O.target.toArray(),fov:camP.fov},T=dur===undefined?MC3D_PRES.moveTime(from,cam):dur;
+ const put=c=>{camP.position.fromArray(c.p);O.target.fromArray(c.t);camP.fov=c.fov;camP.updateProjectionMatrix();camP.lookAt(O.target)};
+ if(!T){put(cam);O.update();return}const t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/(T*1000));put(MC3D_PRES.lerpCam(from,cam,k));if(k<1)PR.tw=requestAnimationFrame(step);else O.update()};PR.tw=requestAnimationFrame(step)}
+function presLeaveSlide(){O.autoRotate=false;if(cmp.on)closeSplit();if(sheetOpen)openSheet(false);
+ if(typeof cw!=='undefined'&&cw.on){cw.on=false;cancelAnimationFrame(cw.raf)}if($('modal').style.display==='flex')$('modal').style.display='none'}
+function presShow(i){const SL=presList();if(!SL.length)return;i=Math.max(0,Math.min(SL.length-1,i));PR.i=i;const s=SL[i];presLeaveSlide();
+ if(s.mode)presApplyMode(s.mode);
+ if(s.k==='compare'&&s.other&&designs[s.other]){openSplit([curName,s.other]);cmp.diff=true;cmpRebuildAll()}
+ else if(s.k==='sheet'){openSheet(true)}
+ else if(s.k==='evac'){$('bCrowd').click();setTimeout(()=>{if(PR.on&&PR.i===i&&!cw.on)$('cwPlay').click()},500)}
+ else if(s.cam){presApplyCam(s.cam);if(s.k==='orbit')setTimeout(()=>{if(PR.on&&PR.i===i){O.autoRotate=true;O.autoRotateSpeed=.55}},1400)}
+ const t=$('prTitleCard'),cap=$('prCap');
+ if(s.k==='title'){t.style.display='flex';cap.style.display='none';const m=state.meta||{};
+  t.innerHTML=`<div class="pr-tc"><div class="pr-tc-t">${presEsc(s.title||m.title||curName)}</div>${s.note?`<div class="pr-tc-s">${presEsc(s.note)}</div>`:''}${m.location?`<div class="pr-tc-l">${presEsc(m.location)}</div>`:''}</div>`}
+ else{t.style.display='none';cap.style.display=s.title||s.note?'block':'none';cap.innerHTML=`${s.title?`<div class="pr-ct">${presEsc(s.title)}</div>`:''}${s.note?`<div class="pr-cn">${presEsc(s.note)}</div>`:''}`}
+ $('prNum').textContent=`${i+1} / ${SL.length}`;$('prBar').style.width=((i+1)/SL.length*100)+'%'}
+function presStart(i){const SL=presList();if(!SL.length)return flash(L('ما اكو شرائح','No slides'));$('modal').style.display='none';
+ PR.keep={cam:presCam(),mode:presMode(),insp:document.body.classList.contains('insp-closed')};PR.on=true;document.body.classList.add('pres');
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ setTool&&setTool('select');clearSel();refresh();setTimeout(()=>{fit();presShow(i||0)},120);presPoke()}
+function presEnd(){if(!PR.on)return;PR.on=false;presLeaveSlide();document.body.classList.remove('pres');$('prTitleCard').style.display='none';
+ try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+ const k=PR.keep;setTimeout(()=>{fit();if(k){presApplyMode(k.mode);presApplyCam(k.cam,0)}},150)}
+function presPoke(){document.body.classList.add('pres-ui');clearTimeout(PR.hideT);PR.hideT=setTimeout(()=>document.body.classList.remove('pres-ui'),2200)}
+$('prPrev').onclick=()=>presShow(PR.i-1);$('prNext').onclick=()=>presShow(PR.i+1);$('prX').onclick=presEnd;
+addEventListener('mousemove',()=>{if(PR.on)presPoke()});
+addEventListener('keydown',e=>{if(!PR.on)return;const k=e.key;
+ if(k==='ArrowRight'||k==='ArrowDown'||k===' '||k==='PageDown'||k==='Enter'){e.preventDefault();e.stopImmediatePropagation();presShow(PR.i+1)}
+ else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();presShow(PR.i-1)}
+ else if(k==='Escape'){e.preventDefault();e.stopImmediatePropagation();presEnd()}
+ else if(k==='Home'){e.preventDefault();presShow(0)}else if(k==='End'){e.preventDefault();presShow(presList().length-1)}},true);
+document.addEventListener('fullscreenchange',()=>{if(PR.on&&!document.fullscreenElement){setTimeout(fit,100)}});

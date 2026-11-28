@@ -2404,6 +2404,38 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 .cmdk-it.on{background:var(--acc-soft)}.cmdk-it.on b{color:var(--acc)}
 .cmdk-h{font-size:11px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line);background:#f8fafc}
 .cmdk-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .3s}
+/* jury presentation */
+.pr-add{display:flex;flex-wrap:wrap;gap:6px}
+.pr-list{margin-top:8px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pr-row{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.pr-n{font-family:var(--font-mono);color:var(--muted);width:18px;text-align:center}
+.pr-k{font-size:18px}
+.pr-tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pr-tx input,.pr-tx select{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit;font-size:12.5px}
+.pr-tx .pr-title{font-weight:600}
+.pr-btns{display:flex;gap:3px;flex:none}
+.pr-btns .sm{padding:2px 7px}
+#prOv{display:none}
+body.pres #prOv{display:block}
+body.pres #top,body.pres #inspector,body.pres #toolRail,body.pres #camHud,body.pres #status,body.pres #msg,body.pres #lab,body.pres #mlab,body.pres #names,body.pres #cmpBar,body.pres #cmpLeg,body.pres #exBar,body.pres #shZoomBar,body.pres #pins{display:none!important}
+body.pres #v{top:0;bottom:0;right:0;left:0}
+body.pres.sheet-mode #sheetWrap{top:0;bottom:0;right:0}
+#prTitleCard{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:50;background:linear-gradient(180deg,rgba(15,23,42,0) 35%,rgba(15,23,42,.55))}
+.pr-tc{margin-top:auto;margin-bottom:12vh;text-align:center;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.pr-tc-t{font-size:clamp(28px,4.6vw,62px);font-weight:700;line-height:1.2}
+.pr-tc-s{font-size:clamp(15px,1.8vw,24px);margin-top:10px;opacity:.95}
+.pr-tc-l{font-size:clamp(13px,1.3vw,18px);margin-top:6px;opacity:.8}
+#prCap{position:fixed;bottom:34px;right:34px;max-width:min(560px,60vw);background:rgba(255,255,255,.93);border-radius:10px;padding:14px 18px;box-shadow:0 8px 30px rgba(15,23,42,.18);z-index:50;display:none}
+.pr-ct{font-size:clamp(18px,2vw,28px);font-weight:700;color:#0f172a}
+.pr-cn{font-size:clamp(13px,1.2vw,17px);color:#334155;margin-top:4px;line-height:1.6}
+#prCtl{position:fixed;bottom:30px;left:30px;display:flex;gap:6px;align-items:center;z-index:51;opacity:0;transition:opacity .25s;background:rgba(15,23,42,.7);border-radius:20px;padding:4px 8px;color:#fff}
+body.pres-ui #prCtl{opacity:1}
+#prCtl button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:2px 10px;line-height:1}
+#prNum{font-family:var(--font-mono);font-size:13px;min-width:48px;text-align:center;direction:ltr;unicode-bidi:isolate}
+#prCtl{direction:ltr}
+#prProg{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(148,163,184,.25);z-index:51}
+#prProg i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+body.pres #modal{z-index:60}
 </style>
 </head>
 <body>
