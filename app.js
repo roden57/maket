@@ -1305,7 +1305,7 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||e.target.isContentEditable)return;
  const ctrl=e.ctrlKey||e.metaKey,K=kbKey(e),k=K.length===1&&/[a-z]/i.test(K)?(e.shiftKey?K.toUpperCase():K.toLowerCase()):e.key;
  if(moveG){if(k==='Escape'){e.preventDefault();endGrab(true)}else if(k==='Enter'){e.preventDefault();endGrab(false)}return}
- if(cmp.on){if(k==='Escape'){e.preventDefault();closeSplit()}else if(!ctrl){const vk={'1':'iso','2':'top','3':'front','4':'side','5':'eye'}[e.key]||{Digit1:'iso',Digit2:'top',Digit3:'front',Digit4:'side',Digit5:'eye'}[e.code];if(vk){e.preventDefault();view(vk)}}return}
+ if(cmp.on){if(k==='Escape'){e.preventDefault();closeSplit()}else if(!ctrl&&(k==='f'||k==='F')){e.preventDefault();cmpFocus()}else if(!ctrl){const vk={'1':'iso','2':'top','3':'front','4':'side','5':'eye'}[e.key]||{Digit1:'iso',Digit2:'top',Digit3:'front',Digit4:'side',Digit5:'eye'}[e.code];if(vk){e.preventDefault();view(vk)}}return}
  if(k==='?'||e.key==='؟'||(e.code==='Slash'&&e.shiftKey)||k==='F1'){e.preventDefault();openKeys();return}
  if($('modal').style.display==='flex'){if(k==='Escape')$('modal').style.display='none';return}
  if(polyD){if(k==='Enter'){e.preventDefault();finishPoly();return}if(k==='Escape'){cancelPoly();return}if(k==='Backspace'){e.preventDefault();polyD.pts.pop();if(!polyD.pts.length)cancelPoly();else updPoly();return}}
@@ -2102,16 +2102,19 @@ function cmpLinkFrom(src){if(!cmp.link||cmp._sync||!src.cam)return;cmp._sync=tru
  cmp._sync=false}
 function cmpLabel(i){const pn=cmp.panes[i],box=$('cmpOv').children[i];if(!box)return;pn.el=box;const u2=L('م²','m²'),um=L('م','m'),s=pn.stats;
  const names=Object.keys(designs);if(!names.includes(curName))names.unshift(curName);
- box.innerHTML=`<div class="cp-h"><select data-cp="${i}">${names.map(k=>`<option value="${k.replace(/"/g,'&quot;')}"${pn.name===k?' selected':''}>${(designs[k]&&designs[k].main)||(k===curName&&state.main)?'⭐ ':''}${k.replace(/</g,'&lt;')}</option>`).join('')}</select>`+
+ box.classList.toggle('info',!!cmp.info);box.innerHTML=`<div class="cp-h"><div class="cp-row"><select data-cp="${i}">${names.map(k=>`<option value="${k.replace(/"/g,'&quot;')}"${pn.name===k?' selected':''}>${(designs[k]&&designs[k].main)||(k===curName&&state.main)?'⭐ ':''}${k.replace(/</g,'&lt;')}</option>`).join('')}</select>`+
+  `<button class="sm cp-info" title="${L('الأرقام: المساحة، التغطية، FAR، الارتفاع','Figures')}">ⓘ</button><button class="sm cp-open" title="${L('اطلع من المقارنة وافتح هذا التصميم للتعديل','Exit compare and open this design')}">✎</button></div>`+
   (s?`<div class="cp-s">${L('المساحة الطابقية','GFA')} <b>${Math.round(s.gfa).toLocaleString('en')}</b> ${u2} · ${L('التغطية','Coverage')} <b>${(s.cov*100).toFixed(0)}%</b> · FAR <b>${s.far.toFixed(2)}</b><br>${L('أعلى ارتفاع','Max height')} <b>${s.hmax.toFixed(1)}</b> ${um} · ${L('الكتل','Masses')} <b>${s.n}</b></div>`:'')+
-  (typeof cmpDiffHtml==='function'?cmpDiffHtml(i):'')+`<button class="sm cp-open" title="${L('اطلع من المقارنة وافتح هذا التصميم','Exit compare and open this design')}">✎ ${L('افتح للتعديل','Open to edit')}</button></div>`;
+  (typeof cmpDiffHtml==='function'?cmpDiffHtml(i):'')+`</div>`;
  const head=box.querySelector('.cp-h');['pointerdown','wheel','contextmenu'].forEach(ev=>head.addEventListener(ev,e=>e.stopPropagation()));
  box.querySelector('select').onchange=e=>{const np=cmpBuild(e.target.value);e.target.blur();if(!np)return;cmpDispose(pn.sc);Object.assign(pn,{name:np.name,sc:np.sc,stats:np.stats,main:np.main});cmpLabel(i);if(cmp.diff)cmpRebuildAll()};
+ box.querySelector('.cp-info').onclick=()=>{cmp.info=!cmp.info;$('cmpOv').querySelectorAll('.cp').forEach(c=>c.classList.toggle('info',cmp.info))};
  box.querySelector('.cp-open').onclick=()=>{const n=pn.name;closeSplit();if(n!==curName&&designs[n]){$('dsel').value=n;$('bOpen').click()}}}
 function cmpLayout(){const ov=$('cmpOv'),n=cmp.n;cmp.panes.forEach(p=>{if(p.ctl){p.ctl.dispose();p.ctl=null}});
  ov.style.gridTemplateColumns=`repeat(${n===4?2:n},1fr)`;ov.style.gridTemplateRows=n===4?'1fr 1fr':'1fr';
- ov.innerHTML=Array.from({length:n},()=>'<div class="cp"></div>').join('')+`<div id="cmpBar"><span>${L('عدد الشاشات','Views')}</span>${[2,3,4].map(k=>`<button class="sm${k===n?' on':''}" data-cn="${k}">${k}</button>`).join('')}<button class="sm${cmp.diff?' on':''}" id="cmpDiff" title="${L('لوّن الكتل حسب الفرق عن الشاشة الأولى','Colour masses by the difference from the first view')}">🎨 ${L('لوّن الفرق','Diff colours')}</button><button class="sm${cmp.link?' on':''}" id="cmpLink" title="${L('حرّك وحدة فيتحركن كلهن بنفس الزاوية','Move one view and all follow')}">🔗 ${L('ربط الحركة','Link views')}</button><button class="sm" id="cmpX" title="${L('Esc للخروج · 1–5 للزوايا','Esc to exit · 1–5 views')}">✕ ${L('إنهاء','Exit')}</button></div>`;
+ ov.innerHTML=Array.from({length:n},()=>'<div class="cp"></div>').join('')+`<div id="cmpBar"><span>${L('عدد الشاشات','Views')}</span>${[2,3,4].map(k=>`<button class="sm${k===n?' on':''}" data-cn="${k}">${k}</button>`).join('')}<button class="sm${cmp.diff?' on':''}" id="cmpDiff" title="${L('لوّن الكتل حسب الفرق عن الشاشة الأولى','Colour masses by the difference from the first view')}">🎨 ${L('لوّن الفرق','Diff colours')}</button><button class="sm${cmp.link?' on':''}" id="cmpLink" title="${L('حرّك وحدة فيتحركن كلهن بنفس الزاوية','Move one view and all follow')}">🔗 ${L('ربط الحركة','Link views')}</button><button class="sm" id="cmpFocus" title="${L('إخفاء كل شي عدا الماكيتات (F)','Hide everything but the models (F)')}">⛶ ${L('تركيز','Focus')}</button><button class="sm" id="cmpX" title="${L('Esc للخروج · 1–5 للزوايا','Esc to exit · 1–5 views')}">✕ ${L('إنهاء','Exit')}</button></div>`;
  ov.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>cmpSetN(+b.dataset.cn));$('cmpX').onclick=closeSplit;
+ $('cmpFocus').onclick=cmpFocus;
  $('cmpDiff').onclick=()=>{cmp.diff=!cmp.diff;cmpRebuildAll();flash(cmp.diff?L('🎨 أخضر جديد · أحمر محذوف · برتقالي متغيّر · رمادي نفسه — مقارنة مع الشاشة الأولى','🎨 Diff colours on'):L('رجعت الألوان الأصلية','Diff colours off'))};
  $('cmpLink').onclick=()=>{cmp.link=!cmp.link;tg('cmpLink',cmp.link);if(cmp.link&&cmp.panes[0])cmpLinkFrom(cmp.panes[0]);flash(cmp.link?L('الحركة مربوطة: كل الشاشات بنفس الزاوية','Views linked'):L('كل شاشة تتحرك لوحدها','Each view moves on its own'))};
  for(let i=0;i<n;i++)cmpLabel(i)}
@@ -2120,12 +2123,13 @@ function cmpSetN(n){let names=Object.keys(designs);if(!names.includes(curName))n
  while(cmp.panes.length>n){const p=cmp.panes.pop();if(p){if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)}}cmp.n=n;if(cmp.diff)cmpRebuildAll();cmpLayout();view('iso',0)}
 function openSplit(pref){cmp.pref=Array.isArray(pref)?pref:null;cmp.diff=false;cmp.diffCache={};const names=Object.keys(designs).filter(k=>k!==curName);if(!names.length)return flash(L('تحتاج تصميمين محفوظين على الأقل للمقارنة','Save at least two designs to compare'));
  if(typeof setTool==='function')setTool('select');clearSel();refresh();designs[curName]=clone(state);
- cmp.on=true;cmp.panes=[];tg('tCmp',true);['names','pins','lab'].forEach(id=>{const e=$(id);if(e)e.style.visibility='hidden'});
+ cmp.on=true;cmp.panes=[];tg('tCmp',true);document.body.classList.add('cmp-on');['names','pins','lab'].forEach(id=>{const e=$(id);if(e)e.style.visibility='hidden'});
  // full screen: hide the right panel while comparing, bring it back on exit
  cmp.inspWasOpen=!document.body.classList.contains('insp-closed');document.body.classList.add('insp-closed');setTimeout(()=>{fit();if(typeof layoutSheet==='function')layoutSheet()},230);
  if(!$('cmpOv')){const ov=document.createElement('div');ov.id='cmpOv';el.appendChild(ov)}$('cmpOv').classList.add('on');
- cmpSetN(Math.min(Object.keys(designs).length,cmp.n||2));flash(L('وضع المقارنة: كل شاشة تتحرك لوحدها (🔗 للربط) — Esc للخروج','Compare mode: each view moves on its own (🔗 to link) — Esc to exit'))}
-function closeSplit(){if(!cmp.on)return;cmp.on=false;cmp.panes.forEach(p=>{if(!p)return;if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)});cmp.panes=[];tg('tCmp',false);
+ cmpSetN(Math.min(Object.keys(designs).length,cmp.n||2));if(!LS.get('mc3d_cmp_seen')){LS.set('mc3d_cmp_seen',1);flash(L('وضع المقارنة: كل شاشة تتحرك لوحدها (🔗 للربط) · F للتركيز · Esc للخروج','Compare: each view moves on its own (🔗 to link) · F focus · Esc exit'))}
+ cmpIdle()}
+function closeSplit(){if(!cmp.on)return;cmp.on=false;document.body.classList.remove('cmp-on');const ovc=$('cmpOv');if(ovc)ovc.classList.remove('focus','idle');cmp.panes.forEach(p=>{if(!p)return;if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)});cmp.panes=[];tg('tCmp',false);
  const ov=$('cmpOv');if(ov){ov.classList.remove('on');ov.innerHTML=''}['names','pins','lab'].forEach(id=>{const e=$(id);if(e)e.style.visibility=''});
  if(cmp.inspWasOpen)document.body.classList.remove('insp-closed');setTimeout(()=>{fit();if(typeof layoutSheet==='function')layoutSheet()},230);fit();build()}
 function drawCompare(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const P=cmpRects(cmp.n,W,H),A0=1.2;R.setScissorTest(true);
@@ -4784,3 +4788,8 @@ addEventListener('keydown',e=>{if(!PR.on)return;const k=e.key;
  else if(k==='Escape'){e.preventDefault();e.stopImmediatePropagation();presEnd()}
  else if(k==='Home'){e.preventDefault();presShow(0)}else if(k==='End'){e.preventDefault();presShow(presList().length-1)}},true);
 document.addEventListener('fullscreenchange',()=>{if(PR.on&&!document.fullscreenElement){setTimeout(fit,100)}});
+
+// compare: focus (only the models) and an auto-hiding bottom bar
+function cmpFocus(){const ov=$('cmpOv');if(!ov)return;const on=!ov.classList.contains('focus');ov.classList.toggle('focus',on);tg('cmpFocus',on);if(on)flash(L('تركيز: اضغط F مرة ثانية حتى ترجع الأسماء والأدوات','Focus: press F again to bring names and tools back'))}
+function cmpIdle(){const ov=$('cmpOv');if(!ov||ov.dataset.idleOn)return;ov.dataset.idleOn=1;let t=0;const poke=e=>{if(!cmp.on)return;ov.classList.remove('idle');clearTimeout(t);t=setTimeout(()=>{if(cmp.on)ov.classList.add('idle')},2200)};
+ el.addEventListener('pointermove',poke);el.addEventListener('pointerdown',poke);poke()}
