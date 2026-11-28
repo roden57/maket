@@ -83,6 +83,7 @@
     <button id="cloudSt" class="off" title="الحفظ السحابي — انقر للمزامنة أو تسجيل الدخول"><svg class="ic"><use href="#i-cloud"/></svg><span>الحفظ السحابي</span></button>
     <span id="userSt" style="display:none"><span id="userNm"></span> <button class="sm" id="bLogout" title="تسجيل الخروج (انقر مرتين للتأكيد)">خروج</button></span>
     <div class="qa">
+      <button class="icon-btn" id="bCmdK" title="بحث سريع عن أي أداة (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
       <button class="icon-btn" id="qUndo" title="تراجع Ctrl+Z"><svg class="ic"><use href="#i-undo"/></svg></button>
       <button class="icon-btn" id="qRedo" title="إعادة Ctrl+Y"><svg class="ic"><use href="#i-redo"/></svg></button>
       <button class="icon-btn" id="qSave" title="حفظ سريع"><svg class="ic"><use href="#i-save"/></svg></button>
@@ -101,43 +102,9 @@
   <div id="ribbon">
     <!-- FILE & PROJECT -->
     <div class="pane" id="p_file">
-      <div class="grp">
-        <div class="gc">بيانات المشروع (تظهر في اللوحات والتصدير)</div>
-        <div class="gb">
-          <div class="fld-stack">اسم المشروع <input type="text" id="metaTitle" placeholder="مثال: مركز ثقافي / مجمع سكني"></div>
-          <div class="fld-grid">
-            <div class="fld-stack">المصمم <input type="text" id="metaDesigner" placeholder="اسم المصمم"></div>
-            <div class="fld-stack">الجهة / المكتب <input type="text" id="metaOrg" placeholder="المكتب أو الجامعة"></div>
-          </div>
-          <div class="fld-stack">الموقع <input type="text" id="metaLoc" placeholder="المدينة / المنطقة"></div>
-        </div>
-      </div>
 
-      <div class="grp">
-        <div class="gc">البدء والقوالب الجاهزة</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" id="bNew"><i><svg class="ic"><use href="#i-file"/></svg></i>مشروع فارغ</button>
-            <button class="big" id="bSketch"><i><svg class="ic"><use href="#i-pen"/></svg></i>فناء وسطي</button>
-            <button class="big" id="bSketch2"><i><svg class="ic"><use href="#i-pen"/></svg></i>مجمع كتل</button>
-            <button class="big" id="bSketch3"><i><svg class="ic"><use href="#i-pen"/></svg></i>برج ومنصة</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">مخططاتي الأصلية</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" id="bOrig1"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الأول</button>
-            <button class="big" id="bOrig2"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الثاني</button>
-            <button class="big" id="bOrig3"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الثالث</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">التصاميم المحفوظة</div>
+      <div class="grp" data-col="file-designs">
+        <div class="gc">تصاميمي المحفوظة</div>
         <div class="gb">
           <div class="fld"><select id="dsel"></select><button class="sm" id="bOpen">فتح</button><button class="sm" id="bDelD">حذف</button></div>
           <div class="fld"><button class="sm" id="bMain" title="التصميم الرئيسي يفتح تلقائياً أول ما تفتح الموقع، بأي جهاز">⭐ اجعل المفتوح هو الرئيسي</button><span class="hint" id="mainInfo"></span></div>
@@ -145,33 +112,83 @@
         </div>
       </div>
 
-      <div class="grp">
-        <div class="gc">المراجعة والتعاون</div>
+      <div class="grp" data-col="file-review">
+        <div class="gc">المشاركة والمراجعة</div>
         <div class="gb">
           <div class="gb-row">
             <button class="big" id="bReview"><i><svg class="ic"><use href="#i-send"/></svg></i>مشاركة للمراجعة</button>
-            <button class="big" id="bNote"><i><svg class="ic"><use href="#i-pin"/></svg></i>إضافة ملاحظة</button>
-            <button class="big" id="bNotes"><i><svg class="ic"><use href="#i-notes"/></svg></i>الملاحظات <span class="cnt"></span></button>
-            <button class="big on" id="bPins"><i><svg class="ic"><use href="#i-mappin"/></svg></i>العلامات</button>
+            <button class="big" id="bAr"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 على الموبايل (AR)</button>
+          </div>
+          <div class="gb-row-3">
+            <button class="sm" id="bNote">📌 ملاحظة</button>
+            <button class="sm" id="bNotes">الملاحظات <span class="cnt"></span></button>
+            <button class="sm on" id="bPins">العلامات</button>
           </div>
         </div>
       </div>
 
-      <div class="grp">
-        <div class="gc">التصدير والنسخ الاحتياطي</div>
+      <div class="grp" data-col="file-export">
+        <div class="gc">التصدير</div>
         <div class="gb">
           <div class="gb-row">
             <button class="big" id="b3D"><i><svg class="ic"><use href="#i-download"/></svg></i>تصدير 3D / PDF</button>
             <button class="big" id="bShot"><i><svg class="ic"><use href="#i-camera"/></svg></i>لقطة شاشة</button>
-            <button class="big" id="bBackup"><i><svg class="ic"><use href="#i-save"/></svg></i>نسخة احتياطية</button>
-            <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
-          <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
-          <button class="big" id="bStl" style="width:100%"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة ثلاثية الأبعاد (STL بمقياس)</button>
-          <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-fab" data-closed="1">
+        <div class="gc">ملفات تصنيع الماكيت</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big sm2" id="bLaser"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ليزر (طبقات)</button>
+            <button class="big sm2" id="bStl"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة 3D (STL)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-backup" data-closed="1">
+        <div class="gc">النسخ الاحتياطي</div>
+        <div class="gb">
+          <div class="gb-row-3">
+            <button class="sm" id="bBackup">💾 نسخة احتياطية</button>
+            <button class="sm" id="bRestore">📂 استرجاع</button>
+            <button class="sm" id="bIO">📋 JSON</button>
+          </div>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
       </div>
+
+      <div class="grp" data-col="file-start" data-closed="1">
+        <div class="gc">بدء مشروع وقوالب</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big sm2" id="bNew"><i><svg class="ic"><use href="#i-file"/></svg></i>مشروع فارغ</button>
+            <button class="big sm2" id="bSketch"><i><svg class="ic"><use href="#i-pen"/></svg></i>فناء وسطي</button>
+            <button class="big sm2" id="bSketch2"><i><svg class="ic"><use href="#i-pen"/></svg></i>مجمع كتل</button>
+            <button class="big sm2" id="bSketch3"><i><svg class="ic"><use href="#i-pen"/></svg></i>برج ومنصة</button>
+          </div>
+          <div class="gc-sub">مخططاتي الأصلية</div>
+          <div class="gb-row-3">
+            <button class="sm" id="bOrig1">المخطط الأول</button>
+            <button class="sm" id="bOrig2">المخطط الثاني</button>
+            <button class="sm" id="bOrig3">المخطط الثالث</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-meta" data-closed="1">
+        <div class="gc">بيانات المشروع (تظهر في اللوحات والتصدير)</div>
+        <div class="gb">
+          <div class="fld-stack">اسم المشروع <input type="text" id="metaTitle" placeholder="مثال: مركز ثقافي / مجمع سكني"></div>
+          <div class="fld-grid">
+          <div class="fld-stack">المصمم <input type="text" id="metaDesigner" placeholder="اسم المصمم"></div>
+          <div class="fld-stack">الجهة / المكتب <input type="text" id="metaOrg" placeholder="المكتب أو الجامعة"></div>
+          </div>
+          <div class="fld-stack">الموقع <input type="text" id="metaLoc" placeholder="المدينة / المنطقة"></div>
+        </div>
+      </div>
+
     </div>
 
     <!-- HOME / MODELING -->
@@ -209,76 +226,84 @@
     </div>
 
     <!-- VIEW -->
-    <div class="pane" id="p_view">
-      <div class="grp">
-        <div class="gc">زوايا الكاميرا</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" data-v="iso"><i><svg class="ic"><use href="#i-cube"/></svg></i>أيزومتري</button>
-            <button class="big" data-v="top"><i><svg class="ic"><use href="#i-top"/></svg></i>مسقط</button>
-            <button class="big" data-v="front"><i><svg class="ic"><use href="#i-front"/></svg></i>واجهة</button>
-            <button class="big" data-v="side"><i><svg class="ic"><use href="#i-side"/></svg></i>جانبي</button>
-          </div>
-          <button class="big" data-v="eye"><i><svg class="ic"><use href="#i-eye"/></svg></i>منظور عين الإنسان</button>
-          <button class="sm pri2" id="bEyeShots" style="width:100%" title="ثلاث لقطات بارتفاع 1.7 م مع أشخاص وأشجار، تُضاف للوحة">👁 لقطات بمستوى العين للوحة (شارع · فناء · زاوية)</button>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">نمط العرض</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" id="cMat"><i><svg class="ic"><use href="#i-bricks"/></svg></i>حسب المادة</button>
-            <button class="big on" id="cFn"><i><svg class="ic"><use href="#i-palette"/></svg></i>حسب الوظيفة</button>
-            <button class="big" id="cWhite"><i><svg class="ic"><use href="#i-white"/></svg></i>نموذج أبيض</button>
-            <button class="big" id="cXray"><i><svg class="ic"><use href="#i-xray"/></svg></i>شفاف</button>
-          </div>
-          <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">إظهار العناصر</div>
-        <div class="gb">
-          <div class="gb-row-3">
-            <button class="sm on" id="bGrid">الشبكة</button>
-            <button class="sm" id="bNames">الأسماء</button>
-            <button class="sm on" id="bDims">القياسات</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">جودة الإظهار</div>
-        <div class="gb">
-          <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
-          <div class="gb-row-3">
-            <button class="sm" id="rqTex">ملمس</button>
-            <button class="sm" id="rqAO">ظلال ناعمة</button>
-            <button class="sm" id="rqSky">سماء</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">إخراج صورة وفيديو</div>
-        <div class="gb">
-          <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
-          <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
-          <div class="gb-row">
-            <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
-            <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
-          </div>
-          <button class="big" id="bHand" style="width:100%"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي (قلم رصاص / ألوان مائية)</button>
-          <button class="big" id="bAi" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>رندر واقعي بالذكاء الاصطناعي (Gemini)</button>
-          <button class="big" id="bNight" style="width:100%"><i><svg class="ic"><use href="#i-sun"/></svg></i>🌙 منظر ليلي (شبابيك مضوية)</button>
-          <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
-          <button class="big" id="bAr" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 واقع معزز (AR) على الموبايل</button>
-          <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
-          <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
-        </div>
-      </div>
-    </div>
+    <div class="pane" id="p_view">
+      <div class="grp" data-col="view-cam">
+        <div class="gc">زوايا الكاميرا</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big" data-v="iso"><i><svg class="ic"><use href="#i-cube"/></svg></i>أيزومتري</button>
+            <button class="big" data-v="top"><i><svg class="ic"><use href="#i-top"/></svg></i>مسقط</button>
+            <button class="big" data-v="front"><i><svg class="ic"><use href="#i-front"/></svg></i>واجهة</button>
+            <button class="big" data-v="side"><i><svg class="ic"><use href="#i-side"/></svg></i>جانبي</button>
+          </div>
+          <button class="big" data-v="eye"><i><svg class="ic"><use href="#i-eye"/></svg></i>منظور عين الإنسان</button>
+          <button class="sm pri2" id="bEyeShots" style="width:100%" title="ثلاث لقطات بارتفاع 1.7 م مع أشخاص وأشجار، تُضاف للوحة">👁 لقطات بمستوى العين للوحة (شارع · فناء · زاوية)</button>
+        </div>
+      </div>
+
+      <div class="grp" data-col="view-mode">
+        <div class="gc">نمط العرض</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big" id="cMat"><i><svg class="ic"><use href="#i-bricks"/></svg></i>حسب المادة</button>
+            <button class="big on" id="cFn"><i><svg class="ic"><use href="#i-palette"/></svg></i>حسب الوظيفة</button>
+            <button class="big" id="cWhite"><i><svg class="ic"><use href="#i-white"/></svg></i>نموذج أبيض</button>
+            <button class="big" id="cXray"><i><svg class="ic"><use href="#i-xray"/></svg></i>شفاف</button>
+          </div>
+          <button class="big sm2" id="bNight" style="width:100%">🌙 منظر ليلي (شبابيك مضوية)</button>
+          <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
+          <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
+        </div>
+      </div>
+
+      <div class="grp" data-col="view-show">
+        <div class="gc">إظهار العناصر</div>
+        <div class="gb">
+          <div class="gb-row-3">
+            <button class="sm on" id="bGrid">الشبكة</button>
+            <button class="sm" id="bNames">الأسماء</button>
+            <button class="sm on" id="bDims">القياسات</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="view-out">
+        <div class="gc">صورة وفيديو</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
+            <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
+          </div>
+          <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
+          <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
+          <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
+          <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
+        </div>
+      </div>
+
+      <div class="grp" data-col="view-render">
+        <div class="gc">رندر وتقديم</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big sm2" id="bHand" title="قلم رصاص أو ألوان مائية من الزاوية الحالية"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي</button>
+            <button class="big sm2" id="bAi" title="رندر واقعي بالذكاء الاصطناعي (Gemini)"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>رندر واقعي (AI)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="view-quality" data-closed="1">
+        <div class="gc">جودة الإظهار</div>
+        <div class="gb">
+          <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
+          <div class="gb-row-3">
+            <button class="sm" id="rqTex">ملمس</button>
+            <button class="sm" id="rqAO">ظلال ناعمة</button>
+            <button class="sm" id="rqSky">سماء</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
 
     <!-- SITE -->
     <div class="pane" id="p_site">
@@ -427,20 +452,7 @@
 
     <!-- SUN & WIND -->
     <div class="pane" id="p_sun">
-      <div class="grp">
-        <div class="gc">الموقع الجغرافي والمناخ</div>
-        <div class="gb">
-          <div class="fld"><span class="fld-lbl">المدينة</span><select id="citySel"></select></div>
-          <div class="fld-grid">
-            <div class="fld-stack">خط العرض <input type="number" id="siteLat" step="0.01" min="-90" max="90"></div>
-            <div class="fld-stack">خط الطول <input type="number" id="siteLon" step="0.01" min="-180" max="180"></div>
-            <div class="fld-stack">فرق التوقيت <input type="number" id="siteTz" step="0.5" min="-12" max="14"></div>
-            <div class="fld-stack">زاوية الرياح (°) <input type="number" id="siteWind" step="5" min="0" max="360"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
+      <div class="grp" data-col="sun-sim">
         <div class="gc">محاكاة الشمس والظلال</div>
         <div class="gb">
           <button class="big" id="bSunOn"><i><svg class="ic"><use href="#i-sun"/></svg></i>تفعيل الشمس الحقيقية</button>
@@ -461,7 +473,29 @@
         </div>
       </div>
 
-      <div class="grp" id="shadowMapGrp">
+      <div class="grp" id="solOptGrp" data-col="sun-opt" data-closed="1">
+        <div class="gc">☀ المحسّن الشمسي التلقائي</div>
+        <div class="gb">
+          <div class="hint" style="line-height:1.55">يدوّر الكتل ويوزّع الطوابق حتى يقلّ شمس الصيف المباشر على الواجهات (21 حزيران و5 آب)، ويحسب ظل الكتل على بعضها والجيران. ما يطلع من حدود الأرض وما يسوّي تداخل. النتيجة تنحفظ تصميم جديد وتنفتح مقارنة قبل/بعد.</div>
+          <label class="fm-chk"><input type="checkbox" id="soOrient" checked> توجيه المشروع كله (±45°)</label>
+          <label class="fm-chk"><input type="checkbox" id="soTurn" checked> لفّة خفيفة لكل كتلة (±10°)</label>
+          <label class="fm-chk"><input type="checkbox" id="soFloors"> نقل طوابق بين الكتل (المساحة الكلية ±3%)</label>
+          <label class="fm-chk"><input type="checkbox" id="soWinter"> خلّي شمس الشتاء مفيدة (لا تحجبها)</label>
+          <button class="big" id="bSolOpt"><i><svg class="ic"><use href="#i-sun"/></svg></i><span id="soBtnT">ابدأ التحسين</span></button>
+          <div class="so-bar" id="soBar" style="display:none"><i id="soBarI"></i></div>
+          <div id="soInfo" class="fm-info" style="display:none"></div>
+        </div>
+      </div>
+      <div class="grp" id="viewGrp" data-col="sun-view" data-closed="1">
+        <div class="gc">👁 تحليل الإطلالات</div>
+        <div class="gb">
+          <button class="big" id="bViewMap"><i><svg class="ic"><use href="#i-sun"/></svg></i>خريطة الإطلالة على الواجهات</button>
+          <div class="fld" style="gap:6px;align-items:center"><label class="fm-chk"><input type="checkbox" id="vwTgtOn"> منظر مهم باتجاه</label><input type="number" id="vwTgt" value="270" min="0" max="359" step="5" style="width:64px"><span class="hint">° (270 = غرب، باتجاه دجلة)</span></div>
+          <button class="big" id="bIsovist"><i><svg class="ic"><use href="#i-pointer"/></svg></i>مدى الرؤية من نقطة على الأرض</button>
+          <div id="vwInfo" class="fm-info" style="display:none"></div>
+        </div>
+      </div>
+      <div class="grp" id="shadowMapGrp" data-col="sun-map" data-closed="1">
         <div class="gc">خريطة تراكم الظلال السنوية</div>
         <div class="gb">
           <button class="big" id="bShadowMap" type="button"><i><svg class="ic"><use href="#i-heatmap"/></svg></i>عرض الخريطة الحرارية للظلال</button>
@@ -519,28 +553,19 @@
           </div>
         </div>
       </div>
-      <div class="grp" id="viewGrp">
-        <div class="gc">👁 تحليل الإطلالات</div>
+      <div class="grp" data-col="sun-geo" data-closed="1">
+        <div class="gc">الموقع الجغرافي والمناخ</div>
         <div class="gb">
-          <button class="big" id="bViewMap"><i><svg class="ic"><use href="#i-sun"/></svg></i>خريطة الإطلالة على الواجهات</button>
-          <div class="fld" style="gap:6px;align-items:center"><label class="fm-chk"><input type="checkbox" id="vwTgtOn"> منظر مهم باتجاه</label><input type="number" id="vwTgt" value="270" min="0" max="359" step="5" style="width:64px"><span class="hint">° (270 = غرب، باتجاه دجلة)</span></div>
-          <button class="big" id="bIsovist"><i><svg class="ic"><use href="#i-pointer"/></svg></i>مدى الرؤية من نقطة على الأرض</button>
-          <div id="vwInfo" class="fm-info" style="display:none"></div>
+          <div class="fld"><span class="fld-lbl">المدينة</span><select id="citySel"></select></div>
+          <div class="fld-grid">
+            <div class="fld-stack">خط العرض <input type="number" id="siteLat" step="0.01" min="-90" max="90"></div>
+            <div class="fld-stack">خط الطول <input type="number" id="siteLon" step="0.01" min="-180" max="180"></div>
+            <div class="fld-stack">فرق التوقيت <input type="number" id="siteTz" step="0.5" min="-12" max="14"></div>
+            <div class="fld-stack">زاوية الرياح (°) <input type="number" id="siteWind" step="5" min="0" max="360"></div>
+          </div>
         </div>
       </div>
-      <div class="grp" id="solOptGrp">
-        <div class="gc">☀ المحسّن الشمسي التلقائي</div>
-        <div class="gb">
-          <div class="hint" style="line-height:1.55">يدوّر الكتل ويوزّع الطوابق حتى يقلّ شمس الصيف المباشر على الواجهات (21 حزيران و5 آب)، ويحسب ظل الكتل على بعضها والجيران. ما يطلع من حدود الأرض وما يسوّي تداخل. النتيجة تنحفظ تصميم جديد وتنفتح مقارنة قبل/بعد.</div>
-          <label class="fm-chk"><input type="checkbox" id="soOrient" checked> توجيه المشروع كله (±45°)</label>
-          <label class="fm-chk"><input type="checkbox" id="soTurn" checked> لفّة خفيفة لكل كتلة (±10°)</label>
-          <label class="fm-chk"><input type="checkbox" id="soFloors"> نقل طوابق بين الكتل (المساحة الكلية ±3%)</label>
-          <label class="fm-chk"><input type="checkbox" id="soWinter"> خلّي شمس الشتاء مفيدة (لا تحجبها)</label>
-          <button class="big" id="bSolOpt"><i><svg class="ic"><use href="#i-sun"/></svg></i><span id="soBtnT">ابدأ التحسين</span></button>
-          <div class="so-bar" id="soBar" style="display:none"><i id="soBarI"></i></div>
-          <div id="soInfo" class="fm-info" style="display:none"></div>
-        </div>
-      </div>
+
     </div>
 
     <!-- SECTION -->

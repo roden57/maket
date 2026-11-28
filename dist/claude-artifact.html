@@ -2385,6 +2385,25 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 #cmpLeg{position:absolute;bottom:62px;left:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 2px 10px rgba(15,23,42,.12);font-size:11.5px;pointer-events:auto;max-width:calc(50% - 20px)}
 #cmpLeg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
 .cw-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+/* tidy panels: foldable groups, compact secondary buttons, quick search */
+.gc-tog{cursor:pointer;user-select:none;border-radius:4px;margin:-4px -6px;padding:4px 6px}
+.gc-tog:hover{background:var(--surface-2);color:var(--ink)}
+.gc-tog::after{content:'';width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-inline-start:8px;opacity:.6;transition:transform .15s;flex:none}
+.grp.closed .gc-tog::after{transform:rotate(135deg)}
+.grp.closed{gap:0;padding-top:10px;padding-bottom:10px}
+.grp.closed>.gb{display:none}
+.gc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.big.sm2{min-height:30px;padding:4px 8px;font-size:12px;font-weight:500}
+.big.sm2 i .ic{width:14px;height:14px}
+#cmdk{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:9999}
+.cmdk-box{width:min(560px,92vw);background:#fff;border-radius:10px;box-shadow:0 20px 60px rgba(15,23,42,.35);overflow:hidden;display:flex;flex-direction:column}
+#cmdkQ{border:0;border-bottom:1px solid var(--line);padding:14px 16px;font:inherit;font-size:15px;outline:none}
+#cmdkL{max-height:50vh;overflow:auto;padding:4px}
+.cmdk-it{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+.cmdk-it span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.cmdk-it.on{background:var(--acc-soft)}.cmdk-it.on b{color:var(--acc)}
+.cmdk-h{font-size:11px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line);background:#f8fafc}
+.cmdk-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .3s}
 </style>
 </head>
 <body>
@@ -2473,6 +2492,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <button id="cloudSt" class="off" title="الحفظ السحابي — انقر للمزامنة أو تسجيل الدخول"><svg class="ic"><use href="#i-cloud"/></svg><span>الحفظ السحابي</span></button>
     <span id="userSt" style="display:none"><span id="userNm"></span> <button class="sm" id="bLogout" title="تسجيل الخروج (انقر مرتين للتأكيد)">خروج</button></span>
     <div class="qa">
+      <button class="icon-btn" id="bCmdK" title="بحث سريع عن أي أداة (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
       <button class="icon-btn" id="qUndo" title="تراجع Ctrl+Z"><svg class="ic"><use href="#i-undo"/></svg></button>
       <button class="icon-btn" id="qRedo" title="إعادة Ctrl+Y"><svg class="ic"><use href="#i-redo"/></svg></button>
       <button class="icon-btn" id="qSave" title="حفظ سريع"><svg class="ic"><use href="#i-save"/></svg></button>
@@ -2491,43 +2511,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   <div id="ribbon">
     <!-- FILE & PROJECT -->
     <div class="pane" id="p_file">
-      <div class="grp">
-        <div class="gc">بيانات المشروع (تظهر في اللوحات والتصدير)</div>
-        <div class="gb">
-          <div class="fld-stack">اسم المشروع <input type="text" id="metaTitle" placeholder="مثال: مركز ثقافي / مجمع سكني"></div>
-          <div class="fld-grid">
-            <div class="fld-stack">المصمم <input type="text" id="metaDesigner" placeholder="اسم المصمم"></div>
-            <div class="fld-stack">الجهة / المكتب <input type="text" id="metaOrg" placeholder="المكتب أو الجامعة"></div>
-          </div>
-          <div class="fld-stack">الموقع <input type="text" id="metaLoc" placeholder="المدينة / المنطقة"></div>
-        </div>
-      </div>
 
-      <div class="grp">
-        <div class="gc">البدء والقوالب الجاهزة</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" id="bNew"><i><svg class="ic"><use href="#i-file"/></svg></i>مشروع فارغ</button>
-            <button class="big" id="bSketch"><i><svg class="ic"><use href="#i-pen"/></svg></i>فناء وسطي</button>
-            <button class="big" id="bSketch2"><i><svg class="ic"><use href="#i-pen"/></svg></i>مجمع كتل</button>
-            <button class="big" id="bSketch3"><i><svg class="ic"><use href="#i-pen"/></svg></i>برج ومنصة</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">مخططاتي الأصلية</div>
-        <div class="gb">
-          <div class="gb-row">
-            <button class="big" id="bOrig1"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الأول</button>
-            <button class="big" id="bOrig2"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الثاني</button>
-            <button class="big" id="bOrig3"><i><svg class="ic"><use href="#i-pen"/></svg></i>المخطط الثالث</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
-        <div class="gc">التصاميم المحفوظة</div>
+      <div class="grp" data-col="file-designs">
+        <div class="gc">تصاميمي المحفوظة</div>
         <div class="gb">
           <div class="fld"><select id="dsel"></select><button class="sm" id="bOpen">فتح</button><button class="sm" id="bDelD">حذف</button></div>
           <div class="fld"><button class="sm" id="bMain" title="التصميم الرئيسي يفتح تلقائياً أول ما تفتح الموقع، بأي جهاز">⭐ اجعل المفتوح هو الرئيسي</button><span class="hint" id="mainInfo"></span></div>
@@ -2535,33 +2521,83 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp">
-        <div class="gc">المراجعة والتعاون</div>
+      <div class="grp" data-col="file-review">
+        <div class="gc">المشاركة والمراجعة</div>
         <div class="gb">
           <div class="gb-row">
             <button class="big" id="bReview"><i><svg class="ic"><use href="#i-send"/></svg></i>مشاركة للمراجعة</button>
-            <button class="big" id="bNote"><i><svg class="ic"><use href="#i-pin"/></svg></i>إضافة ملاحظة</button>
-            <button class="big" id="bNotes"><i><svg class="ic"><use href="#i-notes"/></svg></i>الملاحظات <span class="cnt"></span></button>
-            <button class="big on" id="bPins"><i><svg class="ic"><use href="#i-mappin"/></svg></i>العلامات</button>
+            <button class="big" id="bAr"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 على الموبايل (AR)</button>
+          </div>
+          <div class="gb-row-3">
+            <button class="sm" id="bNote">📌 ملاحظة</button>
+            <button class="sm" id="bNotes">الملاحظات <span class="cnt"></span></button>
+            <button class="sm on" id="bPins">العلامات</button>
           </div>
         </div>
       </div>
 
-      <div class="grp">
-        <div class="gc">التصدير والنسخ الاحتياطي</div>
+      <div class="grp" data-col="file-export">
+        <div class="gc">التصدير</div>
         <div class="gb">
           <div class="gb-row">
             <button class="big" id="b3D"><i><svg class="ic"><use href="#i-download"/></svg></i>تصدير 3D / PDF</button>
             <button class="big" id="bShot"><i><svg class="ic"><use href="#i-camera"/></svg></i>لقطة شاشة</button>
-            <button class="big" id="bBackup"><i><svg class="ic"><use href="#i-save"/></svg></i>نسخة احتياطية</button>
-            <button class="big" id="bRestore"><i><svg class="ic"><use href="#i-folder"/></svg></i>استرجاع نسخة</button>
           </div>
-          <button class="big" id="bLaser" style="width:100%"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ملفات ليزر للماكيت (طبقات)</button>
-          <button class="big" id="bStl" style="width:100%"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة ثلاثية الأبعاد (STL بمقياس)</button>
-          <button class="big" id="bIO"><i><svg class="ic"><use href="#i-clip"/></svg></i>نسخ / لصق JSON</button>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-fab" data-closed="1">
+        <div class="gc">ملفات تصنيع الماكيت</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big sm2" id="bLaser"><i><svg class="ic"><use href="#i-scissors"/></svg></i>ليزر (طبقات)</button>
+            <button class="big sm2" id="bStl"><i><svg class="ic"><use href="#i-download"/></svg></i>طباعة 3D (STL)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-backup" data-closed="1">
+        <div class="gc">النسخ الاحتياطي</div>
+        <div class="gb">
+          <div class="gb-row-3">
+            <button class="sm" id="bBackup">💾 نسخة احتياطية</button>
+            <button class="sm" id="bRestore">📂 استرجاع</button>
+            <button class="sm" id="bIO">📋 JSON</button>
+          </div>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
         </div>
       </div>
+
+      <div class="grp" data-col="file-start" data-closed="1">
+        <div class="gc">بدء مشروع وقوالب</div>
+        <div class="gb">
+          <div class="gb-row">
+            <button class="big sm2" id="bNew"><i><svg class="ic"><use href="#i-file"/></svg></i>مشروع فارغ</button>
+            <button class="big sm2" id="bSketch"><i><svg class="ic"><use href="#i-pen"/></svg></i>فناء وسطي</button>
+            <button class="big sm2" id="bSketch2"><i><svg class="ic"><use href="#i-pen"/></svg></i>مجمع كتل</button>
+            <button class="big sm2" id="bSketch3"><i><svg class="ic"><use href="#i-pen"/></svg></i>برج ومنصة</button>
+          </div>
+          <div class="gc-sub">مخططاتي الأصلية</div>
+          <div class="gb-row-3">
+            <button class="sm" id="bOrig1">المخطط الأول</button>
+            <button class="sm" id="bOrig2">المخطط الثاني</button>
+            <button class="sm" id="bOrig3">المخطط الثالث</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" data-col="file-meta" data-closed="1">
+        <div class="gc">بيانات المشروع (تظهر في اللوحات والتصدير)</div>
+        <div class="gb">
+          <div class="fld-stack">اسم المشروع <input type="text" id="metaTitle" placeholder="مثال: مركز ثقافي / مجمع سكني"></div>
+          <div class="fld-grid">
+          <div class="fld-stack">المصمم <input type="text" id="metaDesigner" placeholder="اسم المصمم"></div>
+          <div class="fld-stack">الجهة / المكتب <input type="text" id="metaOrg" placeholder="المكتب أو الجامعة"></div>
+          </div>
+          <div class="fld-stack">الموقع <input type="text" id="metaLoc" placeholder="المدينة / المنطقة"></div>
+        </div>
+      </div>
+
     </div>
 
     <!-- HOME / MODELING -->
@@ -2600,75 +2636,161 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- VIEW -->
     <div class="pane" id="p_view">
-      <div class="grp">
+
+      <div class="grp" data-col="view-cam">
+
         <div class="gc">زوايا الكاميرا</div>
+
         <div class="gb">
+
           <div class="gb-row">
+
             <button class="big" data-v="iso"><i><svg class="ic"><use href="#i-cube"/></svg></i>أيزومتري</button>
+
             <button class="big" data-v="top"><i><svg class="ic"><use href="#i-top"/></svg></i>مسقط</button>
+
             <button class="big" data-v="front"><i><svg class="ic"><use href="#i-front"/></svg></i>واجهة</button>
+
             <button class="big" data-v="side"><i><svg class="ic"><use href="#i-side"/></svg></i>جانبي</button>
+
           </div>
+
           <button class="big" data-v="eye"><i><svg class="ic"><use href="#i-eye"/></svg></i>منظور عين الإنسان</button>
+
           <button class="sm pri2" id="bEyeShots" style="width:100%" title="ثلاث لقطات بارتفاع 1.7 م مع أشخاص وأشجار، تُضاف للوحة">👁 لقطات بمستوى العين للوحة (شارع · فناء · زاوية)</button>
+
         </div>
+
       </div>
 
-      <div class="grp">
+
+
+      <div class="grp" data-col="view-mode">
+
         <div class="gc">نمط العرض</div>
+
         <div class="gb">
+
           <div class="gb-row">
+
             <button class="big" id="cMat"><i><svg class="ic"><use href="#i-bricks"/></svg></i>حسب المادة</button>
+
             <button class="big on" id="cFn"><i><svg class="ic"><use href="#i-palette"/></svg></i>حسب الوظيفة</button>
+
             <button class="big" id="cWhite"><i><svg class="ic"><use href="#i-white"/></svg></i>نموذج أبيض</button>
+
             <button class="big" id="cXray"><i><svg class="ic"><use href="#i-xray"/></svg></i>شفاف</button>
-          </div>
-          <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
-        </div>
-      </div>
 
-      <div class="grp">
-        <div class="gc">إظهار العناصر</div>
-        <div class="gb">
-          <div class="gb-row-3">
-            <button class="sm on" id="bGrid">الشبكة</button>
-            <button class="sm" id="bNames">الأسماء</button>
-            <button class="sm on" id="bDims">القياسات</button>
           </div>
-        </div>
-      </div>
 
-      <div class="grp">
-        <div class="gc">جودة الإظهار</div>
-        <div class="gb">
-          <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
-          <div class="gb-row-3">
-            <button class="sm" id="rqTex">ملمس</button>
-            <button class="sm" id="rqAO">ظلال ناعمة</button>
-            <button class="sm" id="rqSky">سماء</button>
-          </div>
-        </div>
-      </div>
+          <button class="big sm2" id="bNight" style="width:100%">🌙 منظر ليلي (شبابيك مضوية)</button>
 
-      <div class="grp">
-        <div class="gc">إخراج صورة وفيديو</div>
-        <div class="gb">
-          <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
-          <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
-          <div class="gb-row">
-            <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
-            <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
-          </div>
-          <button class="big" id="bHand" style="width:100%"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي (قلم رصاص / ألوان مائية)</button>
-          <button class="big" id="bAi" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>رندر واقعي بالذكاء الاصطناعي (Gemini)</button>
-          <button class="big" id="bNight" style="width:100%"><i><svg class="ic"><use href="#i-sun"/></svg></i>🌙 منظر ليلي (شبابيك مضوية)</button>
           <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
-          <button class="big" id="bAr" style="width:100%"><i><svg class="ic"><use href="#i-camera"/></svg></i>📱 واقع معزز (AR) على الموبايل</button>
-          <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
-          <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
+
+          <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
+
         </div>
+
       </div>
+
+
+
+      <div class="grp" data-col="view-show">
+
+        <div class="gc">إظهار العناصر</div>
+
+        <div class="gb">
+
+          <div class="gb-row-3">
+
+            <button class="sm on" id="bGrid">الشبكة</button>
+
+            <button class="sm" id="bNames">الأسماء</button>
+
+            <button class="sm on" id="bDims">القياسات</button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="grp" data-col="view-out">
+
+        <div class="gc">صورة وفيديو</div>
+
+        <div class="gb">
+
+          <div class="gb-row">
+
+            <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
+
+            <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
+
+          </div>
+
+          <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
+
+          <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
+
+          <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
+
+          <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="grp" data-col="view-render">
+
+        <div class="gc">رندر وتقديم</div>
+
+        <div class="gb">
+
+          <div class="gb-row">
+
+            <button class="big sm2" id="bHand" title="قلم رصاص أو ألوان مائية من الزاوية الحالية"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي</button>
+
+            <button class="big sm2" id="bAi" title="رندر واقعي بالذكاء الاصطناعي (Gemini)"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>رندر واقعي (AI)</button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="grp" data-col="view-quality" data-closed="1">
+
+        <div class="gc">جودة الإظهار</div>
+
+        <div class="gb">
+
+          <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
+
+          <div class="gb-row-3">
+
+            <button class="sm" id="rqTex">ملمس</button>
+
+            <button class="sm" id="rqAO">ظلال ناعمة</button>
+
+            <button class="sm" id="rqSky">سماء</button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
     </div>
+
 
     <!-- SITE -->
     <div class="pane" id="p_site">
@@ -2817,20 +2939,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- SUN & WIND -->
     <div class="pane" id="p_sun">
-      <div class="grp">
-        <div class="gc">الموقع الجغرافي والمناخ</div>
-        <div class="gb">
-          <div class="fld"><span class="fld-lbl">المدينة</span><select id="citySel"></select></div>
-          <div class="fld-grid">
-            <div class="fld-stack">خط العرض <input type="number" id="siteLat" step="0.01" min="-90" max="90"></div>
-            <div class="fld-stack">خط الطول <input type="number" id="siteLon" step="0.01" min="-180" max="180"></div>
-            <div class="fld-stack">فرق التوقيت <input type="number" id="siteTz" step="0.5" min="-12" max="14"></div>
-            <div class="fld-stack">زاوية الرياح (°) <input type="number" id="siteWind" step="5" min="0" max="360"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp">
+      <div class="grp" data-col="sun-sim">
         <div class="gc">محاكاة الشمس والظلال</div>
         <div class="gb">
           <button class="big" id="bSunOn"><i><svg class="ic"><use href="#i-sun"/></svg></i>تفعيل الشمس الحقيقية</button>
@@ -2851,7 +2960,29 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="shadowMapGrp">
+      <div class="grp" id="solOptGrp" data-col="sun-opt" data-closed="1">
+        <div class="gc">☀ المحسّن الشمسي التلقائي</div>
+        <div class="gb">
+          <div class="hint" style="line-height:1.55">يدوّر الكتل ويوزّع الطوابق حتى يقلّ شمس الصيف المباشر على الواجهات (21 حزيران و5 آب)، ويحسب ظل الكتل على بعضها والجيران. ما يطلع من حدود الأرض وما يسوّي تداخل. النتيجة تنحفظ تصميم جديد وتنفتح مقارنة قبل/بعد.</div>
+          <label class="fm-chk"><input type="checkbox" id="soOrient" checked> توجيه المشروع كله (±45°)</label>
+          <label class="fm-chk"><input type="checkbox" id="soTurn" checked> لفّة خفيفة لكل كتلة (±10°)</label>
+          <label class="fm-chk"><input type="checkbox" id="soFloors"> نقل طوابق بين الكتل (المساحة الكلية ±3%)</label>
+          <label class="fm-chk"><input type="checkbox" id="soWinter"> خلّي شمس الشتاء مفيدة (لا تحجبها)</label>
+          <button class="big" id="bSolOpt"><i><svg class="ic"><use href="#i-sun"/></svg></i><span id="soBtnT">ابدأ التحسين</span></button>
+          <div class="so-bar" id="soBar" style="display:none"><i id="soBarI"></i></div>
+          <div id="soInfo" class="fm-info" style="display:none"></div>
+        </div>
+      </div>
+      <div class="grp" id="viewGrp" data-col="sun-view" data-closed="1">
+        <div class="gc">👁 تحليل الإطلالات</div>
+        <div class="gb">
+          <button class="big" id="bViewMap"><i><svg class="ic"><use href="#i-sun"/></svg></i>خريطة الإطلالة على الواجهات</button>
+          <div class="fld" style="gap:6px;align-items:center"><label class="fm-chk"><input type="checkbox" id="vwTgtOn"> منظر مهم باتجاه</label><input type="number" id="vwTgt" value="270" min="0" max="359" step="5" style="width:64px"><span class="hint">° (270 = غرب، باتجاه دجلة)</span></div>
+          <button class="big" id="bIsovist"><i><svg class="ic"><use href="#i-pointer"/></svg></i>مدى الرؤية من نقطة على الأرض</button>
+          <div id="vwInfo" class="fm-info" style="display:none"></div>
+        </div>
+      </div>
+      <div class="grp" id="shadowMapGrp" data-col="sun-map" data-closed="1">
         <div class="gc">خريطة تراكم الظلال السنوية</div>
         <div class="gb">
           <button class="big" id="bShadowMap" type="button"><i><svg class="ic"><use href="#i-heatmap"/></svg></i>عرض الخريطة الحرارية للظلال</button>
@@ -2909,28 +3040,19 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
       </div>
-      <div class="grp" id="viewGrp">
-        <div class="gc">👁 تحليل الإطلالات</div>
+      <div class="grp" data-col="sun-geo" data-closed="1">
+        <div class="gc">الموقع الجغرافي والمناخ</div>
         <div class="gb">
-          <button class="big" id="bViewMap"><i><svg class="ic"><use href="#i-sun"/></svg></i>خريطة الإطلالة على الواجهات</button>
-          <div class="fld" style="gap:6px;align-items:center"><label class="fm-chk"><input type="checkbox" id="vwTgtOn"> منظر مهم باتجاه</label><input type="number" id="vwTgt" value="270" min="0" max="359" step="5" style="width:64px"><span class="hint">° (270 = غرب، باتجاه دجلة)</span></div>
-          <button class="big" id="bIsovist"><i><svg class="ic"><use href="#i-pointer"/></svg></i>مدى الرؤية من نقطة على الأرض</button>
-          <div id="vwInfo" class="fm-info" style="display:none"></div>
+          <div class="fld"><span class="fld-lbl">المدينة</span><select id="citySel"></select></div>
+          <div class="fld-grid">
+            <div class="fld-stack">خط العرض <input type="number" id="siteLat" step="0.01" min="-90" max="90"></div>
+            <div class="fld-stack">خط الطول <input type="number" id="siteLon" step="0.01" min="-180" max="180"></div>
+            <div class="fld-stack">فرق التوقيت <input type="number" id="siteTz" step="0.5" min="-12" max="14"></div>
+            <div class="fld-stack">زاوية الرياح (°) <input type="number" id="siteWind" step="5" min="0" max="360"></div>
+          </div>
         </div>
       </div>
-      <div class="grp" id="solOptGrp">
-        <div class="gc">☀ المحسّن الشمسي التلقائي</div>
-        <div class="gb">
-          <div class="hint" style="line-height:1.55">يدوّر الكتل ويوزّع الطوابق حتى يقلّ شمس الصيف المباشر على الواجهات (21 حزيران و5 آب)، ويحسب ظل الكتل على بعضها والجيران. ما يطلع من حدود الأرض وما يسوّي تداخل. النتيجة تنحفظ تصميم جديد وتنفتح مقارنة قبل/بعد.</div>
-          <label class="fm-chk"><input type="checkbox" id="soOrient" checked> توجيه المشروع كله (±45°)</label>
-          <label class="fm-chk"><input type="checkbox" id="soTurn" checked> لفّة خفيفة لكل كتلة (±10°)</label>
-          <label class="fm-chk"><input type="checkbox" id="soFloors"> نقل طوابق بين الكتل (المساحة الكلية ±3%)</label>
-          <label class="fm-chk"><input type="checkbox" id="soWinter"> خلّي شمس الشتاء مفيدة (لا تحجبها)</label>
-          <button class="big" id="bSolOpt"><i><svg class="ic"><use href="#i-sun"/></svg></i><span id="soBtnT">ابدأ التحسين</span></button>
-          <div class="so-bar" id="soBar" style="display:none"><i id="soBarI"></i></div>
-          <div id="soInfo" class="fm-info" style="display:none"></div>
-        </div>
-      </div>
+
     </div>
 
     <!-- SECTION -->
@@ -11406,35 +11528,40 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     ['#qExp', 'Export'],
 
     // File pane
-    ['#p_file .grp:nth-child(1) .gc', 'Project Info (Shown in Sheets & Exports)'],
-    ['#p_file .grp:nth-child(1) > .gb > .fld-stack', 'Project Title'],
-    ['#p_file .grp:nth-child(1) .fld-grid .fld-stack:nth-child(1)', 'Designer'],
-    ['#p_file .grp:nth-child(1) .fld-grid .fld-stack:nth-child(2)', 'Organization / Studio'],
-    ['#p_file .grp:nth-child(1) > .gb > .fld-stack:last-child', 'Location'],
-    ['#p_file .grp:nth-child(2) .gc', 'Starter Templates'],
+    ['#p_file [data-col="file-meta"] .gc', 'Project Info (Shown in Sheets & Exports)'],
+    ['#p_file [data-col="file-meta"] > .gb > .fld-stack', 'Project Title'],
+    ['#p_file [data-col="file-meta"] .fld-grid .fld-stack:nth-child(1)', 'Designer'],
+    ['#p_file [data-col="file-meta"] .fld-grid .fld-stack:nth-child(2)', 'Organization / Studio'],
+    ['#p_file [data-col="file-meta"] > .gb > .fld-stack:last-child', 'Location'],
+    ['#p_file [data-col="file-start"] .gc', 'New Project & Templates'],
     ['#bNew', 'Blank Project'],
     ['#bSketch', 'Courtyard'],
     ['#bSketch2', 'Mass Cluster'],
     ['#bSketch3', 'Tower & Podium'],
-    ['#p_file .grp:nth-child(3) .gc', 'My Original Sketches'],
+    ['#p_file [data-col="file-start"] .gc-sub', 'My Original Sketches'],
     ['#bOrig1', 'Sketch 1'],
     ['#bOrig2', 'Sketch 2'],
     ['#bOrig3', 'Sketch 3'],
-    ['#p_file .grp:nth-child(4) .gc', 'Saved Designs'],
+    ['#p_file [data-col="file-designs"] .gc', 'My Saved Designs'],
     ['#bOpen', 'Open'],
     ['#bDelD', 'Delete'],
     ['#bSave', 'Save As'],
-    ['#p_file .grp:nth-child(5) .gc', 'Review & Collaboration'],
+    ['#p_file [data-col="file-review"] .gc', 'Sharing & Review'],
+    ['#bAr', '📱 On the phone (AR)'],
     ['#bReview', 'Share for Review'],
-    ['#bNote', 'Add Note'],
+    ['#bNote', '📌 Note'],
     ['#bNotes', 'Notes'],
     ['#bPins', 'Pins'],
-    ['#p_file .grp:nth-child(6) .gc', 'Export & Backup'],
+    ['#p_file [data-col="file-export"] .gc', 'Export'],
+    ['#p_file [data-col="file-fab"] .gc', 'Model-making Files'],
+    ['#bLaser', 'Laser (layers)'],
+    ['#bStl', '3D print (STL)'],
+    ['#p_file [data-col="file-backup"] .gc', 'Backup'],
     ['#b3D', 'Export 3D / PDF'],
     ['#bShot', 'Screenshot'],
-    ['#bBackup', 'Full Backup'],
-    ['#bRestore', 'Restore Backup'],
-    ['#bIO', 'Copy / Paste JSON'],
+    ['#bBackup', '💾 Full Backup'],
+    ['#bRestore', '📂 Restore'],
+    ['#bIO', '📋 JSON'],
 
     // Home / Modeling pane
     ['#p_home .grp:nth-child(1) .gc', 'New Mass Defaults'],
@@ -11455,28 +11582,32 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     ['#p_home .grp:nth-child(3) .gc', 'Masses & Elements'],
 
     // View pane
-    ['#p_view .grp:nth-child(1) .gc', 'Camera Views'],
+    ['#p_view [data-col="view-cam"] .gc', 'Camera Views'],
     ['#p_view [data-v="iso"]', 'Isometric'],
     ['#p_view [data-v="top"]', 'Plan'],
     ['#p_view [data-v="front"]', 'Front'],
     ['#p_view [data-v="side"]', 'Side'],
     ['#p_view [data-v="eye"]', 'Eye Level'],
-    ['#p_view .grp:nth-child(2) .gc', 'Display Mode'],
+    ['#p_view [data-col="view-mode"] .gc', 'Display Mode'],
     ['#cMat', 'By Material'],
     ['#cFn', 'By Function'],
     ['#cWhite', 'White Model'],
     ['#cXray', 'X-Ray'],
-    ['#p_view .grp:nth-child(3) .gc', 'Visibility'],
+    ['#p_view [data-col="view-show"] .gc', 'Visibility'],
     ['#bGrid', 'Grid'],
     ['#bNames', 'Labels'],
     ['#bDims', 'Dimensions'],
-    ['#p_view .grp:nth-child(4) .gc', 'Render Quality'],
+    ['#p_view [data-col="view-quality"] .gc', 'Render Quality'],
     ['#rqAll', 'Enable Enhanced Render'],
     ['#rqTex', 'Textures'],
     ['#rqAO', 'Soft AO'],
     ['#rqSky', 'Sky'],
-    ['#p_view .grp:nth-child(5) .gc', 'Image & Video Capture'],
-    ['#p_view .grp:nth-child(5) .fld:nth-child(1) .fld-lbl', 'Video Mode'],
+    ['#p_view [data-col="view-out"] .gc', 'Image & Video'],
+    ['#p_view [data-col="view-render"] .gc', 'Render & Presentation'],
+    ['#bHand', 'Hand drawing'],
+    ['#bAi', 'Realistic render (AI)'],
+    ['#bNight', '🌙 Night view (lit windows)'],
+    ['#p_view [data-col="view-out"] .fld:nth-child(2) .fld-lbl', 'Video Mode'],
     ['#vidMode option[value="orbit"]', '360° Orbit'],
     ['#vidMode option[value="sun"]', 'Sun Study'],
     ['#bAnimStudio', '🎬 Massing Animation Studio…'],
@@ -11501,8 +11632,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     ['#maPreview', '▶ Preview'],
     ['#maRecord', '⏺ Record & save video'],
     ['#anMorphFilm', '🎬 Massing film (drop, links, climate)'],
-    ['#p_view .grp:nth-child(5) .fld:nth-child(2)', 'sec'],
-    ['#p_view .grp:nth-child(5) .fld:nth-child(2) .fld-lbl', 'Duration'],
+    ['#p_view [data-col="view-out"] .fld:nth-child(3)', 'sec'],
+    ['#p_view [data-col="view-out"] .fld:nth-child(3) .fld-lbl', 'Duration'],
     ['#bVideo', 'Record Video'],
     ['#bShot2', 'Save Image'],
     ['#bWhite', 'White Background on Save'],
@@ -11554,15 +11685,15 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     ['#calOk', 'Apply'],
 
     // Sun & Wind pane
-    ['#p_sun .grp:nth-child(1) .gc', 'Geographic Location & Climate'],
-    ['#p_sun .grp:nth-child(1) .fld-lbl', 'City'],
-    ['#p_sun .grp:nth-child(1) .fld-grid .fld-stack:nth-child(1)', 'Latitude'],
-    ['#p_sun .grp:nth-child(1) .fld-grid .fld-stack:nth-child(2)', 'Longitude'],
-    ['#p_sun .grp:nth-child(1) .fld-grid .fld-stack:nth-child(3)', 'UTC Offset'],
-    ['#p_sun .grp:nth-child(1) .fld-grid .fld-stack:nth-child(4)', 'Wind Azimuth (°)'],
-    ['#p_sun .grp:nth-child(2) .gc', 'Sun & Shadow Simulation'],
+    ['#p_sun [data-col="sun-geo"] .gc', 'Geographic Location & Climate'],
+    ['#p_sun [data-col="sun-geo"] .fld-lbl', 'City'],
+    ['#p_sun [data-col="sun-geo"] .fld-grid .fld-stack:nth-child(1)', 'Latitude'],
+    ['#p_sun [data-col="sun-geo"] .fld-grid .fld-stack:nth-child(2)', 'Longitude'],
+    ['#p_sun [data-col="sun-geo"] .fld-grid .fld-stack:nth-child(3)', 'UTC Offset'],
+    ['#p_sun [data-col="sun-geo"] .fld-grid .fld-stack:nth-child(4)', 'Wind Azimuth (°)'],
+    ['#p_sun [data-col="sun-sim"] .gc', 'Sun & Shadow Simulation'],
     ['#bSunOn', 'Enable Real Sun'],
-    ['#p_sun .grp:nth-child(2) .fld:nth-of-type(1) .fld-lbl', 'Date'],
+    ['#p_sun [data-col="sun-sim"] .fld:nth-of-type(1) .fld-lbl', 'Date'],
     ['#p_sun [data-d="06-21"]', 'Jun 21'],
     ['#p_sun [data-d="03-21"]', 'Mar 21'],
     ['#p_sun [data-d="12-21"]', 'Dec 21'],
@@ -11570,6 +11701,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     ['#bSunPlay', 'Animate Day'],
     ['#bWind', 'Wind Direction'],
     ['#shadowMapGrp .gc', 'Annual Shadow Heatmap'],
+    ['#solOptGrp .gc', '☀ Automatic Solar Optimiser'],
+    ['#viewGrp .gc', '👁 View Analysis'],
     ['#bShadowMap', 'Show Shadow Heatmap'],
     ['#hmRampThermal', 'Thermal'],
     ['#hmRampCool', 'Cool Shade'],
@@ -14823,7 +14956,7 @@ addEventListener('pointermove',e=>{if(!moveG)return;const p=gpt(e);if(!p)return;
 addEventListener('pointerdown',e=>{if(!moveG||e.target!==R.domElement)return;e.preventDefault();e.stopImmediatePropagation();endGrab(e.button!==0)},true);
 addEventListener('contextmenu',e=>{if(moveG){e.preventDefault();e.stopImmediatePropagation()}},true);
 const KEYS=()=>[
- [L('تعديل','Edit'),[[['Ctrl','Z'],L('تراجع','Undo')],[['Ctrl','Y'],L('إعادة','Redo')],[['Ctrl','Shift','Z'],L('إعادة','Redo')],[['Ctrl','C'],L('نسخ','Copy')],[['Ctrl','V'],L('لصق','Paste')],[['D'],L('تكرار الكتلة','Duplicate')],[['Delete'],L('حذف','Delete')],[['Ctrl','A'],L('تحديد الكل','Select all')],[['Ctrl','S'],L('حفظ','Save')],[['Ctrl','E'],L('تصدير','Export')],[['Esc'],L('إلغاء / إنهاء التحديد','Cancel / clear selection')]]],
+ [L('تعديل','Edit'),[[['Ctrl','K'],L('بحث سريع عن أي أداة','Find any tool')],[['Ctrl','Z'],L('تراجع','Undo')],[['Ctrl','Y'],L('إعادة','Redo')],[['Ctrl','Shift','Z'],L('إعادة','Redo')],[['Ctrl','C'],L('نسخ','Copy')],[['Ctrl','V'],L('لصق','Paste')],[['D'],L('تكرار الكتلة','Duplicate')],[['Delete'],L('حذف','Delete')],[['Ctrl','A'],L('تحديد الكل','Select all')],[['Ctrl','S'],L('حفظ','Save')],[['Ctrl','E'],L('تصدير','Export')],[['Esc'],L('إلغاء / إنهاء التحديد','Cancel / clear selection')]]],
  [L('الأدوات','Tools'),[[['V'],L('تحديد وسحب','Select & drag')],[['M'],L('تحريك: الكتلة تتبع الماوس، نقرة تثبّت','Move: follows the mouse, click to place')],[['B'],L('رسم كتلة','Draw a mass')],[['T'],L('قياس','Measure')],[['S'],L('المقطع تشغيل / إطفاء','Section on / off')],[['R'],L('تدوير 90°','Rotate 90°')],[['Shift','R'],L('تدوير +15°','Rotate +15°')],[['Alt','R'],L('تدوير −15°','Rotate −15°')]]],
  [L('الكتلة المحددة','Selected mass'),[[['←','→','↑','↓'],L('تحريك خطوة (Shift = ×5)','Nudge (Shift = ×5)')],[['+'],L('طابق زيادة','Add a floor')],[['−'],L('طابق نقص','Remove a floor')],[['PgUp','PgDn'],L('طوابق ±','Floors ±')],[['L'],L('قفل / فتح','Lock / unlock')],[['H'],L('إخفاء','Hide')],[['Shift','H'],L('إظهار كل المخفي','Show all hidden')]]],
  [L('العرض','View'),[[['1'],L('أيزو (كل ضغطة زاوية جديدة)','Iso (new angle each press)')],[['2'],L('مسقط','Plan')],[['3'],L('واجهة','Front')],[['4'],L('جانبي','Side')],[['5'],L('مستوى العين','Eye level')],[['F'],L('تأطير القطعة','Frame the site')],[['P'],L('وضع المسقط 2D','2D plan mode')],[['G'],L('الشبكة','Grid')],[['N'],L('أسماء الكتل','Mass labels')],[['W'],L('أسهم الرياح','Wind arrows')],[['?'],L('هذه النافذة','This window')]]]];
@@ -17433,4 +17566,37 @@ function cmpDiffHtml(i){const pn=cmp.panes[i];if(!cmp.diff||!pn)return'';const d
  const lines=d.R.added.map(j=>`🟩 ${nm(st.blocks,j)}`).concat(d.R.removed.map(k=>`🟥 ${nm(d.ref.blocks,k)}`),d.R.pairs.filter(p=>p.status!=='same').map(p=>`${p.status==='changed'?'🟧':'🟨'} ${nm(st.blocks,p.ib)}: ${p.changes.map(x=>x.text).join('، ')}`));
  return `<div class="cp-d">${chips}<div>${L('المساحة','GFA')} <b>${sg(dg).toLocaleString('en')}</b> ${L('م²','m²')} · ${L('أعلى ارتفاع','max h')} <b>${sg(+dh.toFixed(1))}</b> ${L('م','m')}</div>`+
   (lines.length?`<details><summary>${L('التفاصيل','Details')} (${lines.length})</summary><div class="cp-dl">${lines.map(t=>`<div>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></details>`:'')+'</div>'}
+
+// ================= TIDY PANELS: collapsible groups + quick tool search (Ctrl+K) =================
+// .grp[data-col] titles fold their group; the open/closed choice is remembered in this browser (per-viewer convenience).
+const GRPK='mc3d_grpcol';let grpSt={};try{grpSt=JSON.parse(localStorage.getItem(GRPK)||'{}')||{}}catch(e){grpSt={}}
+function grpSet(g,closed){g.classList.toggle('closed',closed);grpSt[g.dataset.col]=closed;try{localStorage.setItem(GRPK,JSON.stringify(grpSt))}catch(e){}}
+document.querySelectorAll('.grp[data-col]').forEach(g=>{const gc=g.querySelector(':scope>.gc');if(!gc)return;const k=g.dataset.col;
+ gc.classList.add('gc-tog');gc.setAttribute('role','button');gc.tabIndex=0;g.classList.toggle('closed',k in grpSt?!!grpSt[k]:g.dataset.closed==='1');
+ const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',t);gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+
+// quick search: every ribbon button and rail tool by its label; Enter opens its tab, unfolds its group and presses it
+const cmdNorm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
+function cmdItems(){const out=[],seen=new Set();
+ document.querySelectorAll('.pane button[id], .pane button[data-v], #toolRail .rail-btn').forEach(b=>{if(b.closest('#shLegacy')||b.closest('#p_shmod'))return;
+  const pane=b.closest('.pane'),t=pane?pane.id.replace(/^p_/,''):'rail';if(t==='mod'||t==='draw')return;
+  const txt=(b.textContent||'').replace(/\s+/g,' ').trim();if(!txt||txt.length<2)return;const key=t+'|'+txt;if(seen.has(key))return;seen.add(key);
+  const g=b.closest('.grp'),gt=g&&g.querySelector(':scope>.gc')?g.querySelector(':scope>.gc').textContent.trim():'',tab=document.querySelector(`.tab[data-t="${t}"]`);
+  out.push({b,t,txt,where:t==='rail'?L('الشريط اليسار','Left rail'):((tab?tab.textContent.trim():'')+(gt?' › '+gt:'')),n:cmdNorm(txt+' '+(b.title||'')+' '+gt)})});return out}
+let cmdL=[],cmdI=0;
+function cmdOpen(){let o=$('cmdk');if(!o){o=document.createElement('div');o.id='cmdk';o.innerHTML=`<div class="cmdk-box"><input id="cmdkQ" autocomplete="off" placeholder="${L('ابحث عن أداة… (مثلاً: ليزر، ليلي، مقطع، حفظ)','Find a tool… (laser, night, section, save)')}"><div id="cmdkL"></div><div class="cmdk-h">↑↓ ${L('اختيار','choose')} · Enter ${L('تشغيل','run')} · Esc ${L('إغلاق','close')}</div></div>`;document.body.appendChild(o);
+  o.addEventListener('mousedown',e=>{if(e.target===o)cmdClose()});$('cmdkQ').addEventListener('input',cmdFilter);
+  $('cmdkQ').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cmdI=Math.max(0,Math.min(cmdL.length-1,cmdI+(e.key==='ArrowDown'?1:-1)));cmdDraw()}else if(e.key==='Enter'){e.preventDefault();cmdRun(cmdL[cmdI])}else if(e.key==='Escape'){e.preventDefault();cmdClose()}})}
+ o.style.display='flex';cmdAll=cmdItems();$('cmdkQ').value='';cmdFilter();setTimeout(()=>$('cmdkQ').focus(),0)}
+let cmdAll=[];
+function cmdClose(){const o=$('cmdk');if(o)o.style.display='none'}
+function cmdFilter(){const q=cmdNorm($('cmdkQ').value),w=q.split(' ').filter(Boolean);cmdL=(w.length?cmdAll.filter(it=>w.every(x=>it.n.includes(x))):cmdAll).slice(0,40);cmdI=0;cmdDraw()}
+function cmdDraw(){const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');$('cmdkL').innerHTML=cmdL.length?cmdL.map((it,i)=>`<div class="cmdk-it${i===cmdI?' on':''}" data-i="${i}"><b>${e(it.txt)}</b><span>${e(it.where)}</span></div>`).join(''):`<div class="hint" style="padding:10px">${L('ما لكيت شي بهالاسم','Nothing found')}</div>`;
+ $('cmdkL').querySelectorAll('.cmdk-it').forEach(d=>{d.onclick=()=>cmdRun(cmdL[+d.dataset.i]);d.onmousemove=()=>{if(cmdI!==+d.dataset.i){cmdI=+d.dataset.i;$('cmdkL').querySelectorAll('.cmdk-it').forEach((x,j)=>x.classList.toggle('on',j===cmdI))}}});
+ const on=$('cmdkL').querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})}
+function cmdRun(it){if(!it)return;cmdClose();if(it.t!=='rail'){const tab=document.querySelector(`.tab[data-t="${it.t}"]`);if(tab&&tab.style.display!=='none')tab.click()}
+ const g=it.b.closest('.grp.closed');if(g)grpSet(g,false);
+ setTimeout(()=>{it.b.scrollIntoView({block:'center',behavior:'smooth'});it.b.classList.add('cmdk-flash');setTimeout(()=>it.b.classList.remove('cmdk-flash'),1400);if(!it.b.disabled)it.b.click()},180)}
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.code==='KeyK'||e.key==='k'||e.key==='K')){e.preventDefault();e.stopImmediatePropagation();const o=$('cmdk');o&&o.style.display==='flex'?cmdClose():cmdOpen()}},true);
+if($('bCmdK'))$('bCmdK').onclick=cmdOpen;
 </script></body></html>

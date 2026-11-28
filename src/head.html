@@ -2385,6 +2385,25 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 #cmpLeg{position:absolute;bottom:62px;left:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 2px 10px rgba(15,23,42,.12);font-size:11.5px;pointer-events:auto;max-width:calc(50% - 20px)}
 #cmpLeg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
 .cw-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+/* tidy panels: foldable groups, compact secondary buttons, quick search */
+.gc-tog{cursor:pointer;user-select:none;border-radius:4px;margin:-4px -6px;padding:4px 6px}
+.gc-tog:hover{background:var(--surface-2);color:var(--ink)}
+.gc-tog::after{content:'';width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-inline-start:8px;opacity:.6;transition:transform .15s;flex:none}
+.grp.closed .gc-tog::after{transform:rotate(135deg)}
+.grp.closed{gap:0;padding-top:10px;padding-bottom:10px}
+.grp.closed>.gb{display:none}
+.gc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.big.sm2{min-height:30px;padding:4px 8px;font-size:12px;font-weight:500}
+.big.sm2 i .ic{width:14px;height:14px}
+#cmdk{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:9999}
+.cmdk-box{width:min(560px,92vw);background:#fff;border-radius:10px;box-shadow:0 20px 60px rgba(15,23,42,.35);overflow:hidden;display:flex;flex-direction:column}
+#cmdkQ{border:0;border-bottom:1px solid var(--line);padding:14px 16px;font:inherit;font-size:15px;outline:none}
+#cmdkL{max-height:50vh;overflow:auto;padding:4px}
+.cmdk-it{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+.cmdk-it span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.cmdk-it.on{background:var(--acc-soft)}.cmdk-it.on b{color:var(--acc)}
+.cmdk-h{font-size:11px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line);background:#f8fafc}
+.cmdk-flash{outline:2px solid var(--acc);outline-offset:2px;transition:outline-color .3s}
 </style>
 </head>
 <body>

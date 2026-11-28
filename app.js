@@ -2056,7 +2056,7 @@ addEventListener('pointermove',e=>{if(!moveG)return;const p=gpt(e);if(!p)return;
 addEventListener('pointerdown',e=>{if(!moveG||e.target!==R.domElement)return;e.preventDefault();e.stopImmediatePropagation();endGrab(e.button!==0)},true);
 addEventListener('contextmenu',e=>{if(moveG){e.preventDefault();e.stopImmediatePropagation()}},true);
 const KEYS=()=>[
- [L('تعديل','Edit'),[[['Ctrl','Z'],L('تراجع','Undo')],[['Ctrl','Y'],L('إعادة','Redo')],[['Ctrl','Shift','Z'],L('إعادة','Redo')],[['Ctrl','C'],L('نسخ','Copy')],[['Ctrl','V'],L('لصق','Paste')],[['D'],L('تكرار الكتلة','Duplicate')],[['Delete'],L('حذف','Delete')],[['Ctrl','A'],L('تحديد الكل','Select all')],[['Ctrl','S'],L('حفظ','Save')],[['Ctrl','E'],L('تصدير','Export')],[['Esc'],L('إلغاء / إنهاء التحديد','Cancel / clear selection')]]],
+ [L('تعديل','Edit'),[[['Ctrl','K'],L('بحث سريع عن أي أداة','Find any tool')],[['Ctrl','Z'],L('تراجع','Undo')],[['Ctrl','Y'],L('إعادة','Redo')],[['Ctrl','Shift','Z'],L('إعادة','Redo')],[['Ctrl','C'],L('نسخ','Copy')],[['Ctrl','V'],L('لصق','Paste')],[['D'],L('تكرار الكتلة','Duplicate')],[['Delete'],L('حذف','Delete')],[['Ctrl','A'],L('تحديد الكل','Select all')],[['Ctrl','S'],L('حفظ','Save')],[['Ctrl','E'],L('تصدير','Export')],[['Esc'],L('إلغاء / إنهاء التحديد','Cancel / clear selection')]]],
  [L('الأدوات','Tools'),[[['V'],L('تحديد وسحب','Select & drag')],[['M'],L('تحريك: الكتلة تتبع الماوس، نقرة تثبّت','Move: follows the mouse, click to place')],[['B'],L('رسم كتلة','Draw a mass')],[['T'],L('قياس','Measure')],[['S'],L('المقطع تشغيل / إطفاء','Section on / off')],[['R'],L('تدوير 90°','Rotate 90°')],[['Shift','R'],L('تدوير +15°','Rotate +15°')],[['Alt','R'],L('تدوير −15°','Rotate −15°')]]],
  [L('الكتلة المحددة','Selected mass'),[[['←','→','↑','↓'],L('تحريك خطوة (Shift = ×5)','Nudge (Shift = ×5)')],[['+'],L('طابق زيادة','Add a floor')],[['−'],L('طابق نقص','Remove a floor')],[['PgUp','PgDn'],L('طوابق ±','Floors ±')],[['L'],L('قفل / فتح','Lock / unlock')],[['H'],L('إخفاء','Hide')],[['Shift','H'],L('إظهار كل المخفي','Show all hidden')]]],
  [L('العرض','View'),[[['1'],L('أيزو (كل ضغطة زاوية جديدة)','Iso (new angle each press)')],[['2'],L('مسقط','Plan')],[['3'],L('واجهة','Front')],[['4'],L('جانبي','Side')],[['5'],L('مستوى العين','Eye level')],[['F'],L('تأطير القطعة','Frame the site')],[['P'],L('وضع المسقط 2D','2D plan mode')],[['G'],L('الشبكة','Grid')],[['N'],L('أسماء الكتل','Mass labels')],[['W'],L('أسهم الرياح','Wind arrows')],[['?'],L('هذه النافذة','This window')]]]];
@@ -4666,3 +4666,36 @@ function cmpDiffHtml(i){const pn=cmp.panes[i];if(!cmp.diff||!pn)return'';const d
  const lines=d.R.added.map(j=>`🟩 ${nm(st.blocks,j)}`).concat(d.R.removed.map(k=>`🟥 ${nm(d.ref.blocks,k)}`),d.R.pairs.filter(p=>p.status!=='same').map(p=>`${p.status==='changed'?'🟧':'🟨'} ${nm(st.blocks,p.ib)}: ${p.changes.map(x=>x.text).join('، ')}`));
  return `<div class="cp-d">${chips}<div>${L('المساحة','GFA')} <b>${sg(dg).toLocaleString('en')}</b> ${L('م²','m²')} · ${L('أعلى ارتفاع','max h')} <b>${sg(+dh.toFixed(1))}</b> ${L('م','m')}</div>`+
   (lines.length?`<details><summary>${L('التفاصيل','Details')} (${lines.length})</summary><div class="cp-dl">${lines.map(t=>`<div>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></details>`:'')+'</div>'}
+
+// ================= TIDY PANELS: collapsible groups + quick tool search (Ctrl+K) =================
+// .grp[data-col] titles fold their group; the open/closed choice is remembered in this browser (per-viewer convenience).
+const GRPK='mc3d_grpcol';let grpSt={};try{grpSt=JSON.parse(localStorage.getItem(GRPK)||'{}')||{}}catch(e){grpSt={}}
+function grpSet(g,closed){g.classList.toggle('closed',closed);grpSt[g.dataset.col]=closed;try{localStorage.setItem(GRPK,JSON.stringify(grpSt))}catch(e){}}
+document.querySelectorAll('.grp[data-col]').forEach(g=>{const gc=g.querySelector(':scope>.gc');if(!gc)return;const k=g.dataset.col;
+ gc.classList.add('gc-tog');gc.setAttribute('role','button');gc.tabIndex=0;g.classList.toggle('closed',k in grpSt?!!grpSt[k]:g.dataset.closed==='1');
+ const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',t);gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+
+// quick search: every ribbon button and rail tool by its label; Enter opens its tab, unfolds its group and presses it
+const cmdNorm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
+function cmdItems(){const out=[],seen=new Set();
+ document.querySelectorAll('.pane button[id], .pane button[data-v], #toolRail .rail-btn').forEach(b=>{if(b.closest('#shLegacy')||b.closest('#p_shmod'))return;
+  const pane=b.closest('.pane'),t=pane?pane.id.replace(/^p_/,''):'rail';if(t==='mod'||t==='draw')return;
+  const txt=(b.textContent||'').replace(/\s+/g,' ').trim();if(!txt||txt.length<2)return;const key=t+'|'+txt;if(seen.has(key))return;seen.add(key);
+  const g=b.closest('.grp'),gt=g&&g.querySelector(':scope>.gc')?g.querySelector(':scope>.gc').textContent.trim():'',tab=document.querySelector(`.tab[data-t="${t}"]`);
+  out.push({b,t,txt,where:t==='rail'?L('الشريط اليسار','Left rail'):((tab?tab.textContent.trim():'')+(gt?' › '+gt:'')),n:cmdNorm(txt+' '+(b.title||'')+' '+gt)})});return out}
+let cmdL=[],cmdI=0;
+function cmdOpen(){let o=$('cmdk');if(!o){o=document.createElement('div');o.id='cmdk';o.innerHTML=`<div class="cmdk-box"><input id="cmdkQ" autocomplete="off" placeholder="${L('ابحث عن أداة… (مثلاً: ليزر، ليلي، مقطع، حفظ)','Find a tool… (laser, night, section, save)')}"><div id="cmdkL"></div><div class="cmdk-h">↑↓ ${L('اختيار','choose')} · Enter ${L('تشغيل','run')} · Esc ${L('إغلاق','close')}</div></div>`;document.body.appendChild(o);
+  o.addEventListener('mousedown',e=>{if(e.target===o)cmdClose()});$('cmdkQ').addEventListener('input',cmdFilter);
+  $('cmdkQ').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cmdI=Math.max(0,Math.min(cmdL.length-1,cmdI+(e.key==='ArrowDown'?1:-1)));cmdDraw()}else if(e.key==='Enter'){e.preventDefault();cmdRun(cmdL[cmdI])}else if(e.key==='Escape'){e.preventDefault();cmdClose()}})}
+ o.style.display='flex';cmdAll=cmdItems();$('cmdkQ').value='';cmdFilter();setTimeout(()=>$('cmdkQ').focus(),0)}
+let cmdAll=[];
+function cmdClose(){const o=$('cmdk');if(o)o.style.display='none'}
+function cmdFilter(){const q=cmdNorm($('cmdkQ').value),w=q.split(' ').filter(Boolean);cmdL=(w.length?cmdAll.filter(it=>w.every(x=>it.n.includes(x))):cmdAll).slice(0,40);cmdI=0;cmdDraw()}
+function cmdDraw(){const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');$('cmdkL').innerHTML=cmdL.length?cmdL.map((it,i)=>`<div class="cmdk-it${i===cmdI?' on':''}" data-i="${i}"><b>${e(it.txt)}</b><span>${e(it.where)}</span></div>`).join(''):`<div class="hint" style="padding:10px">${L('ما لكيت شي بهالاسم','Nothing found')}</div>`;
+ $('cmdkL').querySelectorAll('.cmdk-it').forEach(d=>{d.onclick=()=>cmdRun(cmdL[+d.dataset.i]);d.onmousemove=()=>{if(cmdI!==+d.dataset.i){cmdI=+d.dataset.i;$('cmdkL').querySelectorAll('.cmdk-it').forEach((x,j)=>x.classList.toggle('on',j===cmdI))}}});
+ const on=$('cmdkL').querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})}
+function cmdRun(it){if(!it)return;cmdClose();if(it.t!=='rail'){const tab=document.querySelector(`.tab[data-t="${it.t}"]`);if(tab&&tab.style.display!=='none')tab.click()}
+ const g=it.b.closest('.grp.closed');if(g)grpSet(g,false);
+ setTimeout(()=>{it.b.scrollIntoView({block:'center',behavior:'smooth'});it.b.classList.add('cmdk-flash');setTimeout(()=>it.b.classList.remove('cmdk-flash'),1400);if(!it.b.disabled)it.b.click()},180)}
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.code==='KeyK'||e.key==='k'||e.key==='K')){e.preventDefault();e.stopImmediatePropagation();const o=$('cmdk');o&&o.style.display==='flex'?cmdClose():cmdOpen()}},true);
+if($('bCmdK'))$('bCmdK').onclick=cmdOpen;
