@@ -81,3 +81,40 @@ test('daily flow: a wing without its own door is entered through the building it
   S.run(0.5, 600);
   assert.equal(S.done, 50);
 });
+
+test('doors placed by hand: snap to the outer wall, refuse shared walls, carry their own width', () => {
+  const B = [{ bi: 0, name: 'main', rings: [sq(10, 0, 30, 20)], floors: 1, gfa: 1200 }, { bi: 1, name: 'wing', rings: [sq(-12.5, 0, 15, 8)], floors: 1, gfa: 200 }];
+  const G = CW.grid(site, B);
+  const r = CW.snapDoor(G, 12, 11.5);                       // just south of the main block's south wall (z = 10)
+  assert.ok(r.door); assert.equal(r.door.bi, 0); assert.ok(Math.abs(r.door.wz - 10) < 1e-9); assert.ok(r.door.z > 10);
+  assert.equal(CW.snapDoor(G, -5, 0).err, 'shared');      // the wall the wing is glued to
+  assert.equal(CW.snapDoor(G, 0, -35).err, 'far');
+  const D = CW.doorsFrom(G, [{ x: 12, z: 10, w: 0.9 }, { x: 12.2, z: 10 }, { x: -20, z: 4, w: 3 }]);
+  assert.equal(D.length, 2, 'duplicates on the same cell are merged');
+  assert.equal(D[0].w, 0.9);
+  // one narrow door vs one wide door on the same spot: the wide one empties the building faster
+  const run = w => { const S = CW.evacuation(G, CW.doorsFrom(G, [{ x: 12, z: 10, w }]), { m2pp: 6, assembly: { x: 0, z: 36 } }); S.run(0.25, 3600); return S.tAll; };
+  assert.ok(run(0.9) > run(3) * 1.3);
+});
+
+test('automatic doors survive being turned into a saved list', () => {
+  const B = [{ bi: 0, rings: [sq(0, 0, 30, 20)], gfa: 600 }, { bi: 1, rings: [sq(25, 0, 20, 12)], gfa: 300 }, { bi: 2, rings: [sq(0, 22, 12, 24)], gfa: 300 }];
+  const G = CW.grid(site, B), auto = CW.doors(G);
+  const back = CW.doorsFrom(G, auto.map(d => ({ x: d.wx, z: d.wz, bi: d.bi, e: d.e, t: d.t })));
+  assert.equal(back.length, auto.length);
+  assert.deepEqual(back.map(d => d.c).sort(), auto.map(d => d.c).sort());
+});
+
+test('a saved door stays on its own mass even when another wall is closer', () => {
+  // two masses 1.5 m apart: a door on A's east wall is nearer to B's west wall
+  const B = [{ bi: 0, rings: [sq(-10, 0, 20, 20)], gfa: 400 }, { bi: 7, rings: [sq(11.5, 0, 20, 20)], gfa: 400 }];
+  const G = CW.grid(site, B);
+  const d = CW.doorsFrom(G, [{ x: 0, z: 0, bi: 0 }]);
+  assert.equal(d.length, 1); assert.equal(d[0].bi, 0);
+});
+
+test('no automatic doors on neighbours or non-building masses', () => {
+  const G = CW.grid(site, [{ bi: 0, rings: [sq(-15, 0, 20, 20)], gfa: 400 }, { bi: 1, rings: [sq(20, 0, 20, 12)], gfa: 0, ctx: true }]);
+  const D = CW.doors(G);
+  assert.ok(D.length > 0 && D.every(d => d.bi === 0));
+});

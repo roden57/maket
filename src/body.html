@@ -1465,9 +1465,14 @@
       <span class="hint">السرعة</span><select id="cwSpeed"><option value="2">×2</option><option value="10" selected>×10</option><option value="30">×30</option></select>
       <label class="fm-chk"><input type="checkbox" id="cwHeat" checked> خريطة الازدحام</label>
     </div>
+    <div class="cw-tools">
+      <div class="hd-seg"><button class="sm" data-cwt="pt">📍 نقطة التجمع / المدخل</button><button class="sm" data-cwt="add">🚪 إضافة باب</button><button class="sm" data-cwt="del">✖ حذف باب</button></div>
+      <span id="cwNewWRow" style="display:none"><span class="hint">عرض الباب الجديد (م)</span> <input type="number" id="cwNewW" value="1.8" min="0.8" max="8" step="0.1" style="width:60px"></span>
+      <span class="hint" id="cwDoorInfo"></span><button class="sm" id="cwAuto" style="display:none">↺ رجّع الأبواب التلقائية</button>
+    </div>
     <div class="cw-wrap"><canvas id="cwCv" width="760" height="520"></canvas><div class="cw-side"><div id="cwInfo"></div>
       <div class="cw-leg"><span><i style="background:#dc2626"></i>داخل البناية</span><span><i style="background:#f59e0b"></i>طابور على الباب</span><span><i style="background:#2563eb"></i>بالخارج</span><span><i style="background:#16a34a"></i>باب</span></div>
-      <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
+      <div class="hint">اضغط على المسقط حتى تغيّر نقطة التجمع (A) أو مدخل الموقع (G). الأبواب تنحط تلقائياً بنص كل واجهة خارجية أطول من 10 م، وتكدر تضيف وتحذف أبواب حسب تصميمك («🚪 إضافة باب» ثم اضغط على الجدار) وتنحفظ ويا التصميم. النتائج تقريبية للمقارنة بين البدائل، مو حساب كود رسمي.</div></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="sm" id="cwSheet">➕ أضف للوحة</button><button class="sm" id="cwReset">↺ من جديد</button><button class="sm pri2" id="cwPlay">▶ تشغيل</button></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>

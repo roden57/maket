@@ -4546,13 +4546,16 @@ $('crQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preve
 // ================= PEOPLE MOVEMENT / EVACUATION («محاكاة الحركة والإخلاء») =================
 // crowd-logic.js runs agents on a 1 m grid of the site: evacuation (occupants → nearest outer door, limited door
 // flow, → assembly point) or daily flow (visitors gate → their building). Drawn live on a plan canvas.
-const cw={S:null,G:null,D:null,on:false,raf:0,last:0,pt:null,heat:true};
+const cw={S:null,G:null,D:null,on:false,raf:0,last:0,pt:null,heat:true,tool:'pt',hover:null};
+// doors / assembly / gate are saved with the design: state.crowd = {auto, doors:[{x,z,w}], asm:{x,z}, gate:{x,z}}
+const cwCfg=()=>{if(!state.crowd||typeof state.crowd!=='object')state.crowd={auto:true,doors:[]};if(!Array.isArray(state.crowd.doors))state.crowd.doors=[];if(state.crowd.auto===undefined)state.crowd.auto=!state.crowd.doors.length;return state.crowd};
+function cwSaveCfg(fn){snap(true);fn(cwCfg());save()}
 function cwBuildings(){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isProp(b))return;const flatBlock=isFlat(b);if(flatBlock&&b.mat!=='water')return;
  const rings=footprint(b);if(!rings||!rings[0])return;const occ=!flatBlock&&counts(b);out.push({bi:i,name:b.name||('#'+(i+1)),rings,floors:Math.max(1,+b.f||1),gfa:occ?gfaOf(b):0,fn:b.fn,ctx:!occ})});return out}
 function cwDefaultPt(G){const D=state.site.d/2,W=state.site.w/2;for(const [x,z] of [[0,D-3],[0,-D+3],[W-3,0],[-W+3,0],[W-3,D-3],[-W+3,D-3]]){const c=G.idx(x,z);if(c>=0&&G.inside[c]===-1)return {x,z}}return {x:0,z:D-3}}
 function cwReset(){cancelAnimationFrame(cw.raf);cw.on=false;$('cwPlay').textContent=L('▶ تشغيل','▶ Play');
- const B=cwBuildings();cw.G=MC3D_CROWD.grid(state.site,B,{cell:1});cw.D=MC3D_CROWD.doors(cw.G,{minEdge:10});if(!cw.pt)cw.pt=cwDefaultPt(cw.G);
- const mode=$('cwMode').value;$('cwFlowRow').style.display=mode==='flow'?'':'none';$('cwEvacRow').style.display=mode==='evac'?'':'none';
+ const B=cwBuildings(),cfg=cwCfg(),mode=$('cwMode').value;cw.G=MC3D_CROWD.grid(state.site,B,{cell:1});cw.D=cfg.auto?MC3D_CROWD.doors(cw.G,{minEdge:10}):MC3D_CROWD.doorsFrom(cw.G,cfg.doors);
+ const sp=mode==='evac'?cfg.asm:cfg.gate;cw.pt=sp&&cw.G.idx(sp.x,sp.z)>=0&&cw.G.inside[cw.G.idx(sp.x,sp.z)]===-1?{x:sp.x,z:sp.z}:cwDefaultPt(cw.G);cwToolSync();$('cwFlowRow').style.display=mode==='flow'?'':'none';$('cwEvacRow').style.display=mode==='evac'?'':'none';
  cw.S=mode==='evac'?MC3D_CROWD.evacuation(cw.G,cw.D,{m2pp:+$('cwM2').value||9,doorFlow:(+$('cwDoorW').value||1.8)*1.3,stairDelay:15,assembly:cw.pt,maxAgents:2500,seed:7})
   :MC3D_CROWD.dailyFlow(cw.G,cw.D,{count:+$('cwN').value||600,span:300,gate:cw.pt,seed:3});
  cwDraw();cwStats()}
@@ -4562,7 +4565,8 @@ function cwDraw(){const V=cwView(),g=V.cv.getContext('2d'),S=cw.S,G=cw.G;g.fillS
  if(cw.heat&&S){let mx=0;for(let c=0;c<G.n;c++)if(S.heat[c]>mx)mx=S.heat[c];if(mx>0){for(let c=0;c<G.n;c++){const h=S.heat[c];if(!h)continue;const t=Math.sqrt(h/mx);g.fillStyle=`hsla(${50-50*t},95%,${60-10*t}%,${.15+.55*t})`;g.fillRect(V.X(G.cx(c)-.5),V.Z(G.cz(c)-.5),V.k+.5,V.k+.5)}}}
  G.B.forEach(b=>{g.beginPath();b.rings.forEach(R=>R.forEach(([x,z],i)=>i?g.lineTo(V.X(x),V.Z(z)):g.moveTo(V.X(x),V.Z(z))));g.closePath();
   g.fillStyle=b.ctx?'rgba(148,163,184,.45)':(FNS[b.fn]?FNS[b.fn].c+'55':'rgba(100,116,139,.35)');g.fill('evenodd');g.strokeStyle='#475569';g.lineWidth=1;g.stroke()});
- cw.D.forEach(d=>{g.fillStyle='#16a34a';g.fillRect(V.X(d.x)-3,V.Z(d.z)-3,6,6)});
+ const dw=+$('cwDoorW').value||1.8;cw.D.forEach(d=>{const s=Math.max(4,Math.min(12,(d.w||dw)*V.k*.9)),hv=cw.hover===d;g.fillStyle=hv?'#dc2626':(d.w?'#059669':'#16a34a');g.fillRect(V.X(d.x)-s/2,V.Z(d.z)-s/2,s,s);
+  if(d.w){g.strokeStyle='#064e3b';g.lineWidth=1;g.strokeRect(V.X(d.x)-s/2,V.Z(d.z)-s/2,s,s)}});
  if(S){const col=['#dc2626','#dc2626','#2563eb','#f59e0b','#16a34a'];S.A.forEach(a=>{if(a.s===4||a.wait>0&&a.s===0)return;g.fillStyle=col[a.s];g.fillRect(V.X(a.x)-1.5,V.Z(a.z)-1.5,3,3)})}
  const p=cw.pt;if(p){g.fillStyle='#dc2626';g.beginPath();g.arc(V.X(p.x),V.Z(p.z),7,0,7);g.fill();g.fillStyle='#fff';g.font='bold 9px sans-serif';g.textAlign='center';g.fillText($('cwMode').value==='evac'?'A':'G',V.X(p.x),V.Z(p.z)+3)}
  g.fillStyle='#0f172a';g.font='12px "IBM Plex Sans Arabic",Tajawal,sans-serif';g.textAlign='left';g.fillText('N ↑',8,16)}
@@ -4579,13 +4583,30 @@ function cwLoop(ts){if(!cw.on)return;const dt=Math.min(.1,(ts-(cw.last||ts))/100
  const t0=performance.now();while(k-->0&&!(fin=cw.S.step(.25))&&performance.now()-t0<30);cwDraw();cwStats();
  if(fin||cw.S.t>3600){cw.on=false;$('cwPlay').textContent=L('▶ تشغيل','▶ Play');flash(cw.S.mode==='evac'?L(`✓ الإخلاء خلص بـ ${cwT(cw.S.tAll||cw.S.t)}`,'✓ Evacuation done'):L('✓ كل الزوار وصلوا','✓ All visitors arrived'));return}
  cw.raf=requestAnimationFrame(cwLoop)}
-$('bCrowd').onclick=()=>{if(cmp.on)closeSplit();modal('crowd');cw.pt=null;cwReset()};
+$('bCrowd').onclick=()=>{if(cmp.on)closeSplit();modal('crowd');cw.tool='pt';cwReset()};
 $('cwPlay').onclick=()=>{if(!cw.S)return;if(cw.S.done>=cw.S.A.length)cwReset();cw.on=!cw.on;$('cwPlay').textContent=cw.on?L('⏸ إيقاف','⏸ Pause'):L('▶ تشغيل','▶ Play');if(cw.on){cw.last=0;cw.raf=requestAnimationFrame(cwLoop)}};
 $('cwReset').onclick=cwReset;
 ['cwMode','cwM2','cwDoorW','cwN'].forEach(id=>$(id).addEventListener('change',cwReset));
 $('cwHeat').onchange=e=>{cw.heat=e.target.checked;cwDraw()};
-$('cwCv').onclick=e=>{const V=cwView(),r=V.cv.getBoundingClientRect(),x=((e.clientX-r.left)*V.cv.width/r.width-V.ox)/V.k,z=((e.clientY-r.top)*V.cv.height/r.height-V.oz)/V.k;
- const c=cw.G&&cw.G.idx(x,z);if(c<0||cw.G.inside[c]!==-1)return flash(L('اختار نقطة بالفراغ المفتوح داخل الأرض','Pick an open spot inside the site'));cw.pt={x,z};cwReset()};
+const cwXY=e=>{const V=cwView(),r=V.cv.getBoundingClientRect();return {x:((e.clientX-r.left)*V.cv.width/r.width-V.ox)/V.k,z:((e.clientY-r.top)*V.cv.height/r.height-V.oz)/V.k}};
+const cwNear=(x,z)=>{let b=null,bd=3;(cw.D||[]).forEach(d=>{const dd=Math.hypot(d.x-x,d.z-z);if(dd<bd){bd=dd;b=d}});return b};
+// editing auto doors turns them into your own list first, so nothing you see disappears
+function cwOwn(c){if(c.auto){c.doors=(cw.D||[]).map(d=>({x:d.wx,z:d.wz,bi:d.bi,e:d.e,t:d.t,w:d.w}));c.auto=false}}
+$('cwCv').onclick=e=>{if(!cw.G)return;const {x,z}=cwXY(e);
+ if(cw.tool==='add'){const r=MC3D_CROWD.snapDoor(cw.G,x,z,{reach:4});if(!r.door)return flash(r.err==='shared'?L('هذا جدار ملزوق بكتلة ثانية — حط الباب على جدار خارجي','That wall is shared with another mass'):r.err==='site'?L('الباب يطلع برا حدود الأرض','The door would open outside the site'):L('اضغط قريب من جدار خارجي','Click near an outer wall'));
+  if(cw.D.some(d=>d.c===r.door.c))return flash(L('اكو باب هنا أصلاً','There is a door here already'));const w=+$('cwNewW').value||0;
+  cwSaveCfg(c=>{cwOwn(c);c.doors.push({x:r.door.wx,z:r.door.wz,bi:r.door.bi,e:r.door.e,t:r.door.t,w:w||undefined})});cwReset();return flash(L(`🚪 انضاف باب لـ «${cw.G.B[r.door.k].name}»`,'🚪 Door added'))}
+ if(cw.tool==='del'){const d=cwNear(x,z);if(!d)return flash(L('اضغط على الباب (المربع الأخضر)','Click a door (green square)'));
+  cwSaveCfg(c=>{cwOwn(c);c.doors=c.doors.filter(s=>Math.hypot(s.x-d.wx,s.z-d.wz)>0.6)});cwReset();return flash(L('✖ انحذف الباب','✖ Door removed'))}
+ const c=cw.G.idx(x,z);if(c<0||cw.G.inside[c]!==-1)return flash(L('اختار نقطة بالفراغ المفتوح داخل الأرض','Pick an open spot inside the site'));
+ const key=$('cwMode').value==='evac'?'asm':'gate';cwSaveCfg(cf=>{cf[key]={x:+x.toFixed(2),z:+z.toFixed(2)}});cwReset()};
+$('cwCv').onmousemove=e=>{if(cw.tool!=='del'||!cw.G)return;const {x,z}=cwXY(e),d=cwNear(x,z);if(d!==cw.hover){cw.hover=d;cwDraw()}};
+function cwToolSync(){document.querySelectorAll('#mCrowd [data-cwt]').forEach(b=>b.classList.toggle('on',b.dataset.cwt===cw.tool));const c=cwCfg();
+ $('cwCv').style.cursor=cw.tool==='pt'?'crosshair':cw.tool==='add'?'copy':'not-allowed';$('cwNewWRow').style.display=cw.tool==='add'?'':'none';
+ $('cwDoorInfo').textContent=(c.auto?L('أبواب تلقائية','Automatic doors'):L('أبوابك','Your doors'))+` · ${(cw.D||[]).length}`;$('cwAuto').style.display=c.auto?'none':''}
+document.querySelectorAll('#mCrowd [data-cwt]').forEach(b=>b.onclick=()=>{cw.tool=b.dataset.cwt;cw.hover=null;cwToolSync();cwDraw();
+ flash(cw.tool==='add'?L('اضغط على أي جدار خارجي حتى تحط باب','Click an outer wall to add a door'):cw.tool==='del'?L('اضغط على الباب حتى تحذفه','Click a door to delete it'):L('اضغط بالفراغ حتى تحدد نقطة التجمع / المدخل','Click open ground to set the point'))});
+$('cwAuto').onclick=()=>{cwSaveCfg(c=>{c.auto=true;c.doors=[]});cwReset();flash(L('↺ رجعت الأبواب التلقائية','↺ Automatic doors back'))};
 $('cwSheet').onclick=()=>{const cv=$('cwCv');sPush();const it=addImgItem({data:cv.toDataURL('image/png'),ar:cv.height/cv.width},null,$('cwMode').value==='evac'?L('محاكاة الإخلاء','Evacuation'):L('حركة الزوار','Visitor flow'));setSSel([it.id]);if(sheetOpen)renderSheet();flash(L('أُضيفت للوحة ✓','Added to the sheet ✓'))};
 
 // ================= VIEW ANALYSIS (sun tab «تحليل الإطلالات») =================

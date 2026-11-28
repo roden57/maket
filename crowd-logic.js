@@ -42,20 +42,77 @@
   function doors(G, opts) {
     const o = opts || {}, minEdge = num(o.minEdge, 10), out = [];
     G.B.forEach(b => {
+      if (b.ctx) return;                                          // neighbours, riwaq, water: no doors
       const R = b.rings && b.rings[0]; if (!R || R.length < 3) return;
       let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += (R[j][0] - R[i][0]) * (R[j][1] + R[i][1]);
       const sgn = a > 0 ? 1 : -1, E = [];
       for (let i = 0; i < R.length; i++) {
         const p = R[i], q = R[(i + 1) % R.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 2) continue;
         const nx = sgn * (q[1] - p[1]) / L, nz = -sgn * (q[0] - p[0]) / L;
-        E.push({ L, x: (p[0] + q[0]) / 2 + nx * G.cell * 0.9, z: (p[1] + q[1]) / 2 + nz * G.cell * 0.9, ix: (p[0] + q[0]) / 2 - nx * G.cell * 0.6, iz: (p[1] + q[1]) / 2 - nz * G.cell * 0.6 });
+        E.push({ e: i, L, wx: (p[0] + q[0]) / 2, wz: (p[1] + q[1]) / 2, x: (p[0] + q[0]) / 2 + nx * G.cell * 0.9, z: (p[1] + q[1]) / 2 + nz * G.cell * 0.9, ix: (p[0] + q[0]) / 2 - nx * G.cell * 0.6, iz: (p[1] + q[1]) / 2 - nz * G.cell * 0.6 });
       }
       let use = E.filter(e => e.L >= minEdge); if (!use.length && E.length) use = [E.reduce((m, e) => (e.L > m.L ? e : m))];
       use.forEach(e => {
         const c = G.idx(e.x, e.z), ci = G.idx(e.ix, e.iz);
         if (c < 0 || ci < 0 || G.inside[c] !== -1 || G.inside[ci] !== b.k) return;   // blocked by a neighbour or off the site
-        out.push({ id: out.length, k: b.k, bi: b.bi, x: G.cx(c), z: G.cz(c), c, ci, used: 0, maxQ: 0, next: 0 });
+        out.push({ id: out.length, k: b.k, bi: b.bi, x: G.cx(c), z: G.cz(c), wx: +e.wx.toFixed(2), wz: +e.wz.toFixed(2), e: e.e, t: 0.5, c, ci, used: 0, maxQ: 0, next: 0 });
       });
+    });
+    return out;
+  }
+
+  /**
+   * snap a clicked point to the nearest outer wall (within `reach` m) and make a door there, just outside the wall.
+   * returns {door} or {err:'far'|'shared'|'site'} — a wall shared with another mass or the site edge can't take a door.
+   */
+  function snapDoor(G, x, z, opts) {
+    const o = opts || {}, reach = num(o.reach, 4), cand = [];
+    G.B.forEach(b => {
+      if (b.ctx) return;
+      const R = b.rings && b.rings[0]; if (!R || R.length < 3) return;
+      let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += (R[j][0] - R[i][0]) * (R[j][1] + R[i][1]);
+      const sgn = a > 0 ? 1 : -1;
+      for (let i = 0; i < R.length; i++) {
+        const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L2 = ex * ex + ez * ez; if (L2 < 1) continue;
+        let t = ((x - p[0]) * ex + (z - p[1]) * ez) / L2; t = Math.max(0.02, Math.min(0.98, t));
+        const px = p[0] + ex * t, pz = p[1] + ez * t, d = Math.hypot(x - px, z - pz), L = Math.sqrt(L2);
+        if (d <= reach) cand.push({ d, b, e: i, t, px, pz, nx: sgn * ez / L, nz: -sgn * ex / L });
+      }
+    });
+    if (!cand.length) return { err: 'far' };
+    const pref = o.bi === undefined || o.bi === null ? null : o.bi;   // a saved door belongs to its own mass
+    cand.sort((a, b) => ((pref !== null && b.b.bi === pref) - (pref !== null && a.b.bi === pref)) || a.d - b.d);
+    let err = null;
+    for (const w of cand) {                                     // nearest wall that can really take a door
+      const ox = w.px + w.nx * G.cell * 0.9, oz = w.pz + w.nz * G.cell * 0.9, ix = w.px - w.nx * G.cell * 0.6, iz = w.pz - w.nz * G.cell * 0.6;
+      const c = G.idx(ox, oz), ci = G.idx(ix, iz);
+      if (c < 0) { err = err || 'site'; continue; }
+      if (G.inside[c] !== -1 || G.inside[ci] !== w.b.k) { err = err || 'shared'; continue; }
+      return { door: { k: w.b.k, bi: w.b.bi, x: G.cx(c), z: G.cz(c), wx: +w.px.toFixed(2), wz: +w.pz.toFixed(2), e: w.e, t: +w.t.toFixed(4), c, ci, w: num(o.w, 0) || undefined, used: 0, maxQ: 0, next: 0 } };
+    }
+    return { err };
+  }
+
+  /** a door at fraction t of edge e of mass bi (the way doors are saved); null if that wall can't take it any more */
+  function doorOnEdge(G, bi, e, t, w) {
+    const b = G.B.find(x => x.bi === bi && !x.ctx), R = b && b.rings && b.rings[0];
+    if (!R || !(e >= 0 && e < R.length)) return null;
+    let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += (R[j][0] - R[i][0]) * (R[j][1] + R[i][1]);
+    const sgn = a > 0 ? 1 : -1, p = R[e], q = R[(e + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez); if (L < 1) return null;
+    t = Math.max(0.02, Math.min(0.98, num(t, 0.5)));
+    const px = p[0] + ex * t, pz = p[1] + ez * t, nx = sgn * ez / L, nz = -sgn * ex / L;
+    const c = G.idx(px + nx * G.cell * 0.9, pz + nz * G.cell * 0.9), ci = G.idx(px - nx * G.cell * 0.6, pz - nz * G.cell * 0.6);
+    if (c < 0 || G.inside[c] !== -1 || G.inside[ci] !== b.k) return null;
+    return { k: b.k, bi: b.bi, x: G.cx(c), z: G.cz(c), wx: +px.toFixed(2), wz: +pz.toFixed(2), e, t, c, ci, w: num(w, 0) || undefined, used: 0, maxQ: 0, next: 0 };
+  }
+
+  /** doors from a saved list [{bi, e, t, x, z, w}]: the exact wall when it still exists, else snapped from x,z */
+  function doorsFrom(G, list) {
+    const out = [];
+    (list || []).forEach(s => {
+      let d = s.e !== undefined && s.bi !== undefined ? doorOnEdge(G, s.bi, s.e, s.t, s.w) : null;
+      if (!d) { const r = snapDoor(G, num(s.x, 0), num(s.z, 0), { reach: 2.5, w: s.w, bi: s.bi }); d = r.door || null; }
+      if (d && !out.some(o => o.c === d.c)) { d.id = out.length; out.push(d); }
     });
     return out;
   }
@@ -162,7 +219,7 @@
             const door = F.ds.find(d => d.c === c);
             if (door || f[c] === 0) {
               const dd = door || F.ds[0];
-              if (S.t >= dd.next) { dd.next = Math.max(dd.next, S.t) + 1 / S.doorFlow; dd.used += S.rep; a.s = 2; a.x = dd.x; a.z = dd.z; return; }
+              if (S.t >= dd.next) { dd.next = Math.max(dd.next, S.t) + 1 / (dd.w ? dd.w * 1.3 / S.rep : S.doorFlow); dd.used += S.rep; a.s = 2; a.x = dd.x; a.z = dd.z; return; }
               a.s = 3; dd.q = (dd.q || 0) + 1; return;
             }
           } else f = S.fOut;
@@ -186,5 +243,5 @@
     return S;
   }
 
-  return { grid, doors, field, evacuation, dailyFlow, inRings };
+  return { grid, doors, snapDoor, doorOnEdge, doorsFrom, field, evacuation, dailyFlow, inRings };
 });
