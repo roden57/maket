@@ -2603,7 +2603,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
     <!-- HOME / MODELING -->
     <div class="pane on" id="p_home">
 
-      <div class="grp">
+      <div class="grp" data-col="home-snap">
         <div class="gc">الدقة والالتقاط</div>
         <div class="gb">
           <div class="fld"><span class="fld-lbl">خطوة الشبكة</span><select id="dSnap"><option value="0.5">0.5 م</option><option value="1" selected>1 م</option><option value="2">2 م</option><option value="5">5 م</option></select></div>
@@ -2618,7 +2618,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="spGrp">
+      <div class="grp" id="spGrp" data-col="home-prog">
         <div class="gc" id="spTitle">البرنامج الوظيفي والمساحات</div>
         <div class="gb">
           <div class="hint" id="spHint">المرسوم = مساحة البصمة × عدد الطوابق، ويتحدث وحده مع كل تعديل. عدّل المطلوب (م² إجمالي) مباشرة.</div>
@@ -2794,7 +2794,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- SITE -->
     <div class="pane" id="p_site">
-      <div class="grp" id="siteMainGrp">
+      <div class="grp" id="siteMainGrp" data-col="site-main">
         <div class="gc">أبعاد القطعة والنظام</div>
         <div class="gb">
           <div class="gb-row" style="grid-template-columns:1fr auto">
@@ -2834,46 +2834,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="siteStreetsGrp">
-        <div class="gc">الشوارع المحيطة والوصول</div>
-        <div class="gb">
-          <div class="site-street-pad" role="group" aria-label="اتجاهات الشوارع المحيطة">
-            <span></span>
-            <button type="button" class="site-street-btn" id="stN">شارع شمال</button>
-            <span></span>
-            <button type="button" class="site-street-btn" id="stW">شارع غرب</button>
-            <div class="site-parcel-core" id="siteParcelMini">100×100م</div>
-            <button type="button" class="site-street-btn" id="stE">شارع شرق</button>
-            <span></span>
-            <button type="button" class="site-street-btn on" id="stS">شارع جنوب</button>
-            <span></span>
-          </div>
-          <div class="fld">
-            <span class="fld-lbl" id="sRoadWLbl">عرض الشارع</span>
-            <input type="range" id="sRoadW" min="4" max="36" step="1" value="12">
-            <b id="sRoadWL" style="font-family:var(--font-mono)">12 م</b>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp" id="ctxGrp">
-        <div class="gc"><span>السياق الحضري (المباني المجاورة)</span><span class="hint" id="ctxCount"></span></div>
-        <div class="gb">
-          <div class="hint">المجاورين يأثرون على الظل وخريطة تراكم الظل بس، وما يدخلون بالتغطية ولا FAR ولا المساحات.</div>
-          <div class="gb-row">
-            <button type="button" class="big" id="bCtxQuick"><i><svg class="ic"><use href="#i-cube"/></svg></i>مجاور سريع</button>
-            <button type="button" class="big" id="bCtxOsm"><i><svg class="ic"><use href="#i-plan"/></svg></i>من OpenStreetMap</button>
-          </div>
-          <div class="gb-row-3">
-            <button type="button" class="sm" id="bCtxSel">تحديد الكل</button>
-            <button type="button" class="sm" id="bCtxVis">إخفاء</button>
-            <button type="button" class="sm" id="bCtxDel">حذف الكل</button>
-          </div>
-          <div class="fld" id="ctxEstRow"><span class="fld-lbl" id="ctxEstLbl">الارتفاع التقديري</span><div class="stepper"><input type="number" id="ctxEstF" value="2" min="1" max="60" step="1"><button type="button" class="sm" id="bCtxEst">طبّق</button></div></div>
-        </div>
-      </div>
-
-      <div class="grp" id="siteAnalysisGrp">
+      <div class="grp" id="siteAnalysisGrp" data-col="site-sum">
         <div class="gc">ملخص الموقع والارتدادات</div>
         <div class="gb">
           <div class="hm-kpis">
@@ -2916,7 +2877,46 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="siteImgGrp">
+      <div class="grp" id="siteStreetsGrp" data-col="site-streets" data-closed="1">
+        <div class="gc">الشوارع المحيطة والوصول</div>
+        <div class="gb">
+          <div class="site-street-pad" role="group" aria-label="اتجاهات الشوارع المحيطة">
+            <span></span>
+            <button type="button" class="site-street-btn" id="stN">شارع شمال</button>
+            <span></span>
+            <button type="button" class="site-street-btn" id="stW">شارع غرب</button>
+            <div class="site-parcel-core" id="siteParcelMini">100×100م</div>
+            <button type="button" class="site-street-btn" id="stE">شارع شرق</button>
+            <span></span>
+            <button type="button" class="site-street-btn on" id="stS">شارع جنوب</button>
+            <span></span>
+          </div>
+          <div class="fld">
+            <span class="fld-lbl" id="sRoadWLbl">عرض الشارع</span>
+            <input type="range" id="sRoadW" min="4" max="36" step="1" value="12">
+            <b id="sRoadWL" style="font-family:var(--font-mono)">12 م</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="grp" id="ctxGrp" data-col="site-ctx" data-closed="1">
+        <div class="gc"><span>السياق الحضري (المباني المجاورة)</span><span class="hint" id="ctxCount"></span></div>
+        <div class="gb">
+          <div class="hint">المجاورين يأثرون على الظل وخريطة تراكم الظل بس، وما يدخلون بالتغطية ولا FAR ولا المساحات.</div>
+          <div class="gb-row">
+            <button type="button" class="big" id="bCtxQuick"><i><svg class="ic"><use href="#i-cube"/></svg></i>مجاور سريع</button>
+            <button type="button" class="big" id="bCtxOsm"><i><svg class="ic"><use href="#i-plan"/></svg></i>من OpenStreetMap</button>
+          </div>
+          <div class="gb-row-3">
+            <button type="button" class="sm" id="bCtxSel">تحديد الكل</button>
+            <button type="button" class="sm" id="bCtxVis">إخفاء</button>
+            <button type="button" class="sm" id="bCtxDel">حذف الكل</button>
+          </div>
+          <div class="fld" id="ctxEstRow"><span class="fld-lbl" id="ctxEstLbl">الارتفاع التقديري</span><div class="stepper"><input type="number" id="ctxEstF" value="2" min="1" max="60" step="1"><button type="button" class="sm" id="bCtxEst">طبّق</button></div></div>
+        </div>
+      </div>
+
+      <div class="grp" id="siteImgGrp" data-col="site-img" data-closed="1">
         <div class="gc">صورة الموقع / المخطط الأساس</div>
         <div class="gb">
           <button class="big" id="bImg"><i><svg class="ic"><use href="#i-imgup"/></svg></i>رفع صورة الموقع</button>
@@ -3057,7 +3057,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- SECTION -->
     <div class="pane" id="p_sec">
-      <div class="grp" id="secMainGrp">
+      <div class="grp" id="secMainGrp" data-col="sec-main">
         <div class="gc">أداة المقطع والاتجاه</div>
         <div class="gb">
           <button class="big" id="bSec" type="button"><i><svg class="ic"><use href="#i-section"/></svg></i>تفعيل المقطع</button>
@@ -3077,7 +3077,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="secAutoGrp">
+      <div class="grp" id="secAutoGrp" data-col="sec-auto">
         <div class="gc" id="secAutoTitle">المقطع التلقائي</div>
         <div class="gb">
           <div class="gb-row">
@@ -3089,33 +3089,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="secGeomGrp">
-        <div class="gc">الموضع والزاوية والشريحة</div>
-        <div class="gb">
-          <div class="fld" id="secLvlWrap" style="display:none"><span class="fld-lbl" id="secLvlLbl">الطابق</span><select id="secLvl"></select></div>
-          <div class="fld"><span class="fld-lbl" id="secPosLbl">الموضع</span><input type="range" id="secPos" min="-60" max="60" step="0.5"><b id="secPL" style="font-family:var(--font-mono)"></b></div>
-          <div class="sec-nudge">
-            <button type="button" class="sm" id="secStepM">−1م</button>
-            <input type="number" id="secPosNum" step="0.5" aria-label="موضع المقطع بالمتر">
-            <button type="button" class="sm" id="secStepP">+1م</button>
-            <button type="button" class="sm" id="secZero">0</button>
-          </div>
-          <div class="fld" id="secAngWrap">
-            <span class="fld-lbl" id="secAngLbl">الزاوية</span>
-            <input type="range" id="secAng" min="-45" max="45" step="5" value="0">
-            <b id="secAngL" style="font-family:var(--font-mono)">0°</b>
-            <button type="button" class="sm" id="secAngZero" style="min-height:24px;padding:0 6px">0°</button>
-          </div>
-          <button type="button" class="sm" id="secSlice" style="width:100%">شريحة مقطع</button>
-          <div class="fld" id="secThickWrap" style="opacity:.55">
-            <span class="fld-lbl" id="secThickLbl">السماكة</span>
-            <input type="range" id="secThick" min="2" max="40" step="1" value="12" disabled>
-            <b id="secThickL" style="font-family:var(--font-mono)">12 م</b>
-          </div>
-        </div>
-      </div>
-
-      <div class="grp" id="secDataGrp">
+      <div class="grp" id="secDataGrp" data-col="sec-data">
         <div class="gc">ملخص المقطع والمعاينة</div>
         <div class="gb">
           <div class="hm-kpis">
@@ -3144,11 +3118,37 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
       </div>
+      <div class="grp" id="secGeomGrp" data-col="sec-geom" data-closed="1">
+        <div class="gc">الموضع والزاوية والشريحة</div>
+        <div class="gb">
+          <div class="fld" id="secLvlWrap" style="display:none"><span class="fld-lbl" id="secLvlLbl">الطابق</span><select id="secLvl"></select></div>
+          <div class="fld"><span class="fld-lbl" id="secPosLbl">الموضع</span><input type="range" id="secPos" min="-60" max="60" step="0.5"><b id="secPL" style="font-family:var(--font-mono)"></b></div>
+          <div class="sec-nudge">
+            <button type="button" class="sm" id="secStepM">−1م</button>
+            <input type="number" id="secPosNum" step="0.5" aria-label="موضع المقطع بالمتر">
+            <button type="button" class="sm" id="secStepP">+1م</button>
+            <button type="button" class="sm" id="secZero">0</button>
+          </div>
+          <div class="fld" id="secAngWrap">
+            <span class="fld-lbl" id="secAngLbl">الزاوية</span>
+            <input type="range" id="secAng" min="-45" max="45" step="5" value="0">
+            <b id="secAngL" style="font-family:var(--font-mono)">0°</b>
+            <button type="button" class="sm" id="secAngZero" style="min-height:24px;padding:0 6px">0°</button>
+          </div>
+          <button type="button" class="sm" id="secSlice" style="width:100%">شريحة مقطع</button>
+          <div class="fld" id="secThickWrap" style="opacity:.55">
+            <span class="fld-lbl" id="secThickLbl">السماكة</span>
+            <input type="range" id="secThick" min="2" max="40" step="1" value="12" disabled>
+            <b id="secThickL" style="font-family:var(--font-mono)">12 م</b>
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <!-- FACADES STUDIO -->
     <div class="pane" id="p_facade">
-      <div class="grp" id="facScopeGrp">
+      <div class="grp" id="facScopeGrp" data-col="fac-scope">
         <div class="gc">نطاق التطبيق والقوالب السريعة</div>
         <div class="gb">
           <div class="fac-seg" role="group" aria-label="نطاق تطبيق الواجهات">
@@ -3176,7 +3176,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <div id="facEmptyBox" class="fac-empty" style="display:none"></div>
 
-      <div class="grp" id="facSystemGrp">
+      <div class="grp" id="facSystemGrp" data-col="fac-system">
         <div class="gc">نظام الواجهة والمعاملات</div>
         <div class="gb">
           <div class="fac-type-grid" id="facTypeGrid"></div>
@@ -3229,7 +3229,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp" id="facPreviewGrp">
+      <div class="grp" id="facPreviewGrp" data-col="fac-preview">
         <div class="gc">معاينة الواجهة وتحليل الأداء</div>
         <div class="gb">
           <div class="hm-kpis">
@@ -3276,7 +3276,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <!-- SUB-VIEW 1: GEOMETRY & VOLUMETRICS -->
       <div class="an-subsec on" id="anSecGeom">
-        <div class="grp" id="massOverlayGrp">
+        <div class="grp" id="massOverlayGrp" data-col="an-massOverlayGrp">
           <div class="gc">تحليل المنظور ثلاثي الأبعاد</div>
           <div class="gb">
             <div class="mass-seg" role="group" aria-label="وضع التلوين التحليلي">
@@ -3297,7 +3297,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="massKpiGrp">
+        <div class="grp" id="massKpiGrp" data-col="an-massKpiGrp">
           <div class="gc">المؤشرات الحجمية والانضغاطية</div>
           <div class="gb">
             <div class="hm-kpis">
@@ -3335,7 +3335,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="massChartGrp">
+        <div class="grp" id="massChartGrp" data-col="an-massChartGrp">
           <div class="gc">مقارنة الكتل التفاعلية</div>
           <div class="gb">
             <div class="mass-metric-seg" role="group" aria-label="معيار الرسم البياني">
@@ -3350,14 +3350,14 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="massDiagGrp">
+        <div class="grp" id="massDiagGrp" data-col="an-massDiagGrp">
           <div class="gc">الفحص المكاني والتداخلات</div>
           <div class="gb">
             <div id="massIssuesList" class="mass-issues-list"></div>
           </div>
         </div>
 
-        <div class="grp" id="massListGrp">
+        <div class="grp" id="massListGrp" data-col="an-massListGrp" data-closed="1">
           <div class="gc">جدول تحليل الكتل</div>
           <div class="gb">
             <div id="massTableList" class="mass-table"></div>
@@ -3367,7 +3367,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <!-- SUB-VIEW 2: ENVIRONMENTAL ANALYSIS (SUN, WIND, NOISE) -->
       <div class="an-subsec" id="anSecEnv">
-        <div class="grp" id="anEnvCtrlGrp">
+        <div class="grp" id="anEnvCtrlGrp" data-col="an-anEnvCtrlGrp">
           <div class="gc" id="anEnvCtrlTitle">التحليل البيئي والمناخي</div>
           <div class="gb">
             <div class="an-envtabs" id="anEnvTabs" role="group" aria-label="طبقة التحليل البيئي">
@@ -3390,7 +3390,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="anEnvDiagramGrp">
+        <div class="grp" id="anEnvDiagramGrp" data-col="an-anEnvDiagramGrp">
           <div class="gc" id="anEnvDiagTitle">المخطط التحليلي البيئي</div>
           <div class="gb">
             <div class="an-svg-frame">
@@ -3401,7 +3401,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="anEnvListGrp">
+        <div class="grp" id="anEnvListGrp" data-col="an-anEnvListGrp" data-closed="1">
           <div class="gc" id="anEnvListTitle">تقييم الكتل البيئي</div>
           <div class="gb">
             <div id="anEnvList" class="mass-table"></div>
@@ -3411,7 +3411,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <!-- SUB-VIEW 3: ZONES & INTERACTIVE BUBBLE DIAGRAM -->
       <div class="an-subsec" id="anSecZones">
-        <div class="grp" id="anZonesCtrlGrp">
+        <div class="grp" id="anZonesCtrlGrp" data-col="an-anZonesCtrlGrp">
           <div class="gc" id="anZonesTitle">الزونات والمخطط الفقاعي</div>
           <div class="gb">
             <div class="an-seg2" id="anBubbleModeSeg" role="group" aria-label="نمط المخطط الفقاعي">
@@ -3437,7 +3437,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="anZoneListGrp">
+        <div class="grp" id="anZoneListGrp" data-col="an-anZoneListGrp" data-closed="1">
           <div class="gc" id="anZoneListTitle">تدرج الخصوصية وتوزيع المساحات</div>
           <div class="gb">
             <div class="hm-kpis" id="anZoneKpis"></div>
@@ -3448,7 +3448,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <!-- SUB-VIEW 4: MASSING EVOLUTION / MORPHOLOGY -->
       <div class="an-subsec" id="anSecMorph">
-        <div class="grp" id="anMorphPartiGrp">
+        <div class="grp" id="anMorphPartiGrp" data-col="an-anMorphPartiGrp">
           <div class="gc" id="anMorphTitle">تحليل تكوّن الكتلة (كيف أصبحت بهذا الشكل؟)</div>
           <div class="gb">
             <div class="an-parti-box" id="anMorphParti">
@@ -3466,7 +3466,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           </div>
         </div>
 
-        <div class="grp" id="anMorphStepsGrp">
+        <div class="grp" id="anMorphStepsGrp" data-col="an-anMorphStepsGrp">
           <div class="gc" id="anMorphStepsTitle">تسلسل مراحل التشكيل المعماري</div>
           <div class="gb">
             <div id="anMorphSteps" class="an-morph-list" data-testid="an-morph-steps"></div>
@@ -3476,7 +3476,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
       <!-- SUB-VIEW 5: REGULATIONS (parking, escape, lifts, stairs, coverage, FAR) -->
       <div class="an-subsec" id="anSecCode">
-        <div class="grp" id="anCodeGrp">
+        <div class="grp" id="anCodeGrp" data-col="an-anCodeGrp">
           <div class="gc" id="anCodeTitle">فحص الأنظمة والقوانين (تقريبي)</div>
           <div class="gb">
             <div class="hm-kpis" id="anCodeKpis"></div>
@@ -3486,13 +3486,13 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
             <button type="button" class="big on" id="anCode3dBtn">تلوين مسافات الهروب في المشهد 3D</button>
           </div>
         </div>
-        <div class="grp" id="anCodeEscGrp">
+        <div class="grp" id="anCodeEscGrp" data-col="an-anCodeEscGrp">
           <div class="gc" id="anCodeEscTitle">مسافة الهروب لكل كتلة (لأقرب مفصل / سلم)</div>
           <div class="gb">
             <div id="anCodeList" class="mass-table"></div>
           </div>
         </div>
-        <div class="grp" id="anCodeOptGrp">
+        <div class="grp" id="anCodeOptGrp" data-col="an-anCodeOptGrp" data-closed="1">
           <div class="gc" id="anCodeOptTitle">المعايير المعتمدة</div>
           <div class="gb">
             <div class="fld"><span class="fld-lbl" id="anCodeParkLbl">موقف لكل (م² طابقي)</span><input type="number" id="anCodePark" min="10" max="500" step="5"></div>
@@ -3506,7 +3506,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- SHEETS -->
     <div class="pane" id="p_sheet">
-      <div class="grp">
+      <div class="grp" data-col="sh-manage">
         <div class="gc">إدارة اللوحات</div>
         <div class="gb">
           <button class="big" id="shOpen"><i><svg class="ic"><use href="#i-sheet"/></svg></i>فتح اللوحة</button>
@@ -3514,7 +3514,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp">
+      <div class="grp" data-col="sh-content">
         <div class="gc">المحتوى واللقطات</div>
         <div class="gb">
           <div class="gb-row">
@@ -3534,7 +3534,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp">
+      <div class="grp" data-col="sh-page">
         <div class="gc">إعدادات الصفحة</div>
         <div class="gb">
           <div class="fld">
@@ -3549,7 +3549,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
         </div>
       </div>
 
-      <div class="grp">
+      <div class="grp" data-col="sh-export">
         <div class="gc">التصدير والطباعة</div>
         <div class="gb">
           <button class="btn-primary" id="shExpDlg" style="width:100%;justify-content:center;height:38px"><svg class="ic"><use href="#i-download"/></svg> تصدير PDF / صور / 3D</button>
@@ -3626,7 +3626,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 
     <!-- AREAS & PROGRAM -->
     <div class="pane" id="p_areas">
-      <div class="grp" id="occGrp">
+      <div class="grp" id="occGrp" data-col="ar-occ">
         <div class="gc">
           <span id="occTitle">توزيع المساحات</span>
           <button type="button" class="sm occ-pal-btn" id="occColorBtn" aria-expanded="false" aria-controls="occPalettePanel">
@@ -3657,11 +3657,11 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
           <div id="occNote" class="hint" style="display:none"></div>
         </div>
       </div>
-      <div class="grp" id="fnGrp">
+      <div class="grp" id="fnGrp" data-col="ar-fn">
         <div class="gc">المساحات حسب التصنيف (مع 25% حركة)</div>
         <div class="gb" id="fnBox"></div>
       </div>
-      <div class="grp" id="progGrp">
+      <div class="grp" id="progGrp" data-col="ar-prog">
         <div class="gc">البرنامج الوظيفي والتقارير</div>
         <div class="gb">
           <button class="big" id="bProg"><i><svg class="ic"><use href="#i-clip"/></svg></i>البرنامج الوظيفي والتوزيع</button>
@@ -17573,7 +17573,7 @@ const GRPK='mc3d_grpcol';let grpSt={};try{grpSt=JSON.parse(localStorage.getItem(
 function grpSet(g,closed){g.classList.toggle('closed',closed);grpSt[g.dataset.col]=closed;try{localStorage.setItem(GRPK,JSON.stringify(grpSt))}catch(e){}}
 document.querySelectorAll('.grp[data-col]').forEach(g=>{const gc=g.querySelector(':scope>.gc');if(!gc)return;const k=g.dataset.col;
  gc.classList.add('gc-tog');gc.setAttribute('role','button');gc.tabIndex=0;g.classList.toggle('closed',k in grpSt?!!grpSt[k]:g.dataset.closed==='1');
- const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',t);gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+ const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',e=>{if(e.target.closest('button,input,select,a,label'))return;t()});gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
 
 // quick search: every ribbon button and rail tool by its label; Enter opens its tab, unfolds its group and presses it
 const cmdNorm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();

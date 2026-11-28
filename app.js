@@ -4673,7 +4673,7 @@ const GRPK='mc3d_grpcol';let grpSt={};try{grpSt=JSON.parse(localStorage.getItem(
 function grpSet(g,closed){g.classList.toggle('closed',closed);grpSt[g.dataset.col]=closed;try{localStorage.setItem(GRPK,JSON.stringify(grpSt))}catch(e){}}
 document.querySelectorAll('.grp[data-col]').forEach(g=>{const gc=g.querySelector(':scope>.gc');if(!gc)return;const k=g.dataset.col;
  gc.classList.add('gc-tog');gc.setAttribute('role','button');gc.tabIndex=0;g.classList.toggle('closed',k in grpSt?!!grpSt[k]:g.dataset.closed==='1');
- const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',t);gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+ const t=()=>grpSet(g,!g.classList.contains('closed'));gc.addEventListener('click',e=>{if(e.target.closest('button,input,select,a,label'))return;t()});gc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
 
 // quick search: every ribbon button and rail tool by its label; Enter opens its tab, unfolds its group and presses it
 const cmdNorm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
