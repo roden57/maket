@@ -332,7 +332,7 @@ function makeBlock(b,i){const h=bh(b);const grp=new THREE.Group();const isSel=se
  grp.rotation.y=-((b.shape==='riwaq'?0:rotOf(b))+(b.rot||0))*Math.PI/180;
  pick.userData.i=i;grp.position.set(b.x,b.y0+h/2,b.z);return [grp,pick]}
 let groups=[],handles=[];const hG=new THREE.Group();S.add(hG);
-function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild();if(typeof nightAfterBuild==='function')nightAfterBuild()}
+function build(){ensureIds(state);massAnalysisCache=window.MC3D_MASS?MC3D_MASS.analyzeProjectMasses(state.blocks,state.fh):null;bg.clear();meshes=[];groups=[];state.blocks.forEach((b,i)=>{if(b.hidden){meshes.push(null);groups.push(null);return}const [g,m]=makeBlock(b,i);bg.add(g);meshes.push(m);groups.push(g)});buildHandles();if(typeof exAfterBuild==='function')exAfterBuild();if(typeof nightAfterBuild==='function')nightAfterBuild();if(typeof vwAfterBuild==='function')vwAfterBuild()}
 const pickables=()=>meshes.filter(Boolean);
 function buildHandles(){hG.clear();handles=[];if(selSet.size!==1||tool!=='select')return;const b=state.blocks[sel];if(!b||b.hidden||b.lock||isProp(b))return;
  const m=Math.max(state.site.w,state.site.d),s=Math.max(.8,m*.013),h=bh(b),y=b.y0+(isFlat(b)?0.5:Math.min(h/2,3));
@@ -4583,3 +4583,38 @@ $('cwHeat').onchange=e=>{cw.heat=e.target.checked;cwDraw()};
 $('cwCv').onclick=e=>{const V=cwView(),r=V.cv.getBoundingClientRect(),x=((e.clientX-r.left)*V.cv.width/r.width-V.ox)/V.k,z=((e.clientY-r.top)*V.cv.height/r.height-V.oz)/V.k;
  const c=cw.G&&cw.G.idx(x,z);if(c<0||cw.G.inside[c]!==-1)return flash(L('اختار نقطة بالفراغ المفتوح داخل الأرض','Pick an open spot inside the site'));cw.pt={x,z};cwReset()};
 $('cwSheet').onclick=()=>{const cv=$('cwCv');sPush();const it=addImgItem({data:cv.toDataURL('image/png'),ar:cv.height/cv.width},null,$('cwMode').value==='evac'?L('محاكاة الإخلاء','Evacuation'):L('حركة الزوار','Visitor flow'));setSSel([it.id]);if(sheetOpen)renderSheet();flash(L('أُضيفت للوحة ✓','Added to the sheet ✓'))};
+
+// ================= VIEW ANALYSIS (sun tab «تحليل الإطلالات») =================
+// view-logic.js: how far every façade point can see (own masses + neighbours block), which walls see an important
+// view (bearing), and the isovist from a point on the ground. Drawn as coloured façade tiles and a ground polygon.
+var vwOn=false,vwIso=false,vwPt=null;
+const viewG=new THREE.Group();S.add(viewG);
+function vwPrisms(own){const out=[];state.blocks.forEach((b,i)=>{if(!b||b.hidden||isFlat(b)||isProp(b)||b.shape==='riwaq')return;const ctx=b.mat==='context';if(own&&(ctx||!counts(b)))return;if(!own&&!ctx&&!counts(b))return;
+ const y0=+b.y0||0;if(hasForm(b)){MC3D_FORM.prisms(b,state.fh).forEach(p=>out.push({bi:i,y0:p.y0,y1:p.yWall||p.y1,rings:p.rings}));return}
+ out.push({bi:i,y0,y1:y0+(ctx?bh(b):Math.max(1,+b.f||1)*state.fh),rings:footprint(b)})});return out}
+function vwTarget(){return $('vwTgtOn').checked?(+$('vwTgt').value||0):null}
+function vwBuild(){disposeDeep(viewG);if(!window.MC3D_VIEW){return}const info=[];const obst=vwPrisms(false);
+ if(vwOn){const R=MC3D_VIEW.facadeViews(vwPrisms(true),obst,{fh:state.fh,spacing:4,max:120,good:40,target:vwTarget(),north:state.site.north||0});
+  const P=R.pts;if(P.length){const plane=new THREE.PlaneGeometry(1,1),mesh=new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide,transparent:true,opacity:.92,polygonOffset:true,polygonOffsetFactor:-2}),P.length);
+   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3(),col=new THREE.Color(),tg=vwTarget()!==null;
+   P.forEach((p,i)=>{e.set(0,Math.atan2(p.nx,p.nz),0);q.setFromEuler(e);v.set(p.x+p.nx*.04,p.y,p.z+p.nz*.04);s.set(p.w*.9,p.h*.82,1);m4.compose(v,q,s);mesh.setMatrixAt(i,m4);
+    mesh.setColorAt(i,tg&&p.sees?col.set('#0284c7'):col.set(MC3D_VIEW.ramp(p.score)))});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;viewG.add(mesh)}
+  const rows=Object.keys(R.byBlock).map(k=>({n:state.blocks[k]&&state.blocks[k].name||('#'+(+k+1)),g:R.byBlock[k].good/R.byBlock[k].n,s:R.byBlock[k].sees/R.byBlock[k].n})).sort((a,b)=>a.g-b.g);
+  info.push(`<div><b>${L('إطلالة مفتوحة (أبعد من 40 م):','Open view (> 40 m):')}</b> <span class="so-big" style="font-size:16px;color:#0f172a">${Math.round(R.overall*100)}%</span> ${L('من الواجهات','of façades')}</div>`);
+  if(vwTarget()!==null)info.push(`<div>${L('تشوف المنظر المهم:','See the important view:')} <b>${P.length?Math.round(R.seesAll/P.length*100):0}%</b></div>`);
+  info.push('<div class="so-res" style="grid-template-columns:1fr auto auto">'+rows.slice(0,8).map(r=>`<span>${r.n}</span><b style="color:${r.g<.3?'#b91c1c':r.g<.6?'#b45309':'#15803d'}">${Math.round(r.g*100)}%</b><b>${vwTarget()!==null?Math.round(r.s*100)+'%':''}</b>`).join('')+'</div>');
+  info.push(`<div class="vw-leg"><i style="background:${MC3D_VIEW.ramp(0)}"></i>${L('محجوبة','blocked')} <i style="background:${MC3D_VIEW.ramp(.5)}"></i>60 ${L('م','m')} <i style="background:${MC3D_VIEW.ramp(1)}"></i>120+ ${L('م','m')}${vwTarget()!==null?` <i style="background:#0284c7"></i>${L('تشوف المنظر','sees the view')}`:''}</div>`)}
+ if(vwIso&&vwPt){const I=MC3D_VIEW.isovist(obst,vwPt.x,vwPt.z,{eye:1.6,rays:360,max:200});
+  const sh=new THREE.Shape();I.poly.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
+  const me=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#3b82f6',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));me.position.y=.14;me.renderOrder=3;viewG.add(me);
+  const lp=[];I.poly.concat([I.poly[0]]).forEach(([x,z])=>lp.push(x,.16,z));const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));viewG.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:'#1d4ed8'})));
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.7,12),new THREE.MeshBasicMaterial({color:'#dc2626'}));pin.position.set(vwPt.x,.85,vwPt.z);viewG.add(pin);
+  info.push(`<div style="margin-top:6px"><b>${L('مدى الرؤية من النقطة:','Isovist:')}</b> ${Math.round(I.area).toLocaleString()} ${L('م²','m²')} · ${L('مفتوح للأفق','open to the horizon')} ${Math.round(I.open*100)}%</div>`)}
+ else if(vwIso)info.push(`<div class="hint">${L('اضغط على الأرض بالمشهد حتى تشوف شنو يبين لشخص واقف هناك','Click the ground to see what a standing person sees')}</div>`);
+ $('vwInfo').innerHTML=info.join('');$('vwInfo').style.display=info.length?'block':'none';tg('bViewMap',vwOn);tg('bIsovist',vwIso)}
+function vwAfterBuild(){if(vwOn||vwIso){clearTimeout(vwAfterBuild.t);vwAfterBuild.t=setTimeout(vwBuild,250)}}
+$('bViewMap').onclick=()=>{vwOn=!vwOn;vwBuild();if(vwOn){view('iso');flash(L('👁 الواجهات ملوّنة حسب بُعد الإطلالة: أحمر محجوبة، أخضر مفتوحة','👁 Façades coloured by view distance'))}};
+$('bIsovist').onclick=()=>{vwIso=!vwIso;if(!vwIso)vwPt=null;vwBuild();if(vwIso)flash(L('اضغط على الأرض حتى تشوف مدى الرؤية من هناك','Click the ground'))};
+['vwTgtOn','vwTgt'].forEach(id=>$(id).addEventListener('change',()=>{if(vwOn)vwBuild()}));
+R.domElement.addEventListener('pointerdown',e=>{if(!vwIso||e.button!==0||cmp.on)return;const p=gpt(e);if(!p)return;if(Math.abs(p.x)>state.site.w/2+60||Math.abs(p.z)>state.site.d/2+60)return;
+ e.stopImmediatePropagation();e.preventDefault();vwPt={x:p.x,z:p.z};vwBuild()},true);
