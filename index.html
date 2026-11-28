@@ -2447,6 +2447,16 @@ body.cmp-on #toolRail,body.cmp-on #camHud{display:none}
 #cmpOv.focus .cp-h,#cmpOv.focus #cmpLeg{display:none}
 #cmpOv.focus.idle #cmpBar{opacity:0}
 #cmpBar .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* free drawing pad */
+.pad-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad-cols{display:flex;gap:4px}
+.pad-cols button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line-strong);cursor:pointer;padding:0}
+.pad-cols button.on{box-shadow:0 0 0 2px var(--acc)}
+#mPad .hd-seg .sm.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pad-wrap{margin-top:8px;height:min(68vh,720px);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fbfaf6;touch-action:none}
+.pad-wrap canvas{display:block;touch-action:none}
+.pad-tags{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--acc-line);border-radius:6px;background:var(--acc-soft)}
+.pad-tags input{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
 </style>
 </head>
 <body>
@@ -3722,6 +3732,7 @@ body.cmp-on #toolRail,body.cmp-on #camHud{display:none}
           <button class="big" id="bSketchFree"><i><svg class="ic"><use href="#i-pencil"/></svg></i>ارسم بإيدك على الأرض</button>
           <div class="hint">ارسم بالماوس أو القلم: <b>شكل مسكّر</b> يصير كتلة بنفس شكله (مستطيل، دائرة، مضلع) وزواياه تتعدّل، و<b>خط مفتوح</b> يصير جناح. الطوابق والمادة من الإعدادات تحت. Ctrl+Z للتراجع.</div>
           <div class="fld"><span class="fld-lbl">عرض الجناح (للخط المفتوح) م</span><input type="number" id="skBarW" value="12" min="3" max="60" step="1"></div>
+          <button class="big pri2" id="bPad"><i><svg class="ic"><use href="#i-pencil"/></svg></i>🖌 لوحة رسم يدوي (ارسم بحرية)</button>
           <button class="big" id="bSkImg"><i><svg class="ic"><use href="#i-camera"/></svg></i>من صورة سكيج ورقي</button>
         </div>
       </div>
@@ -4040,6 +4051,24 @@ body.cmp-on #toolRail,body.cmp-on #camHud{display:none}
     <div id="prList" class="pr-list"></div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint" id="prCount"></span><button class="sm pri2" id="prGo" style="font-size:14px;padding:6px 18px">▶ ابدأ العرض</button></div>
   </div>
+  <div id="mPad" style="display:none;font-size:13px;width:min(1280px,95vw);max-width:100%">
+    <div class="pad-bar">
+      <div class="hd-seg"><button class="sm" data-pt="pen" title="قلم (P)">✏️ قلم</button><button class="sm" data-pt="line" title="خط مستقيم (L)">📏 خط</button><button class="sm" data-pt="erase" title="ممحاة (E)">🧽 ممحاة</button><button class="sm" data-pt="sel" title="تحديد: اضغط على خط أو دوّر عليه (V)">⬚ تحديد</button></div>
+      <div class="pad-cols"><button data-pc="#1f2937" style="--c:#1f2937" title="أسود"></button><button data-pc="#2563eb" style="--c:#2563eb" title="أزرق"></button><button data-pc="#dc2626" style="--c:#dc2626" title="أحمر"></button><button data-pc="#16a34a" style="--c:#16a34a" title="أخضر"></button><button data-pc="#d97706" style="--c:#d97706" title="برتقالي"></button><button data-pc="#9ca3af" style="--c:#9ca3af" title="رمادي"></button></div>
+      <div class="hd-seg"><button class="sm" data-pw="2">رفيع</button><button class="sm" data-pw="4">وسط</button><button class="sm" data-pw="8">عريض</button></div>
+      <button class="sm" id="padUndo" title="تراجع (Ctrl+Z)">↶</button><button class="sm" id="padRedo" title="إعادة (Ctrl+Y)">↷</button><button class="sm" id="padClear">🗑 مسح الكل</button>
+      <label class="fm-chk"><input type="checkbox" id="padUnder" checked> المسقط تحت الرسم</label><button class="sm" id="padFitB" title="إرجاع العرض">⤢</button>
+    </div>
+    <div class="pad-wrap"><canvas id="padCv"></canvas></div>
+    <div class="pad-tags" id="padTagBar" style="display:none"><b id="padSelN"></b><span class="hint">هذا شنو؟</span>
+      <button class="sm" data-tag="mass">🏢 كتلة</button><span class="hint">طوابق</span><input type="number" id="padF" value="2" min="1" max="60" style="width:52px">
+      <button class="sm" data-tag="court">🟩 فناء</button><button class="sm" data-tag="green">🌳 مساحة خضراء</button>
+      <button class="sm" data-tag="road">🛣 شارع</button><span class="hint">عرض</span><input type="number" id="padRoadW" value="10" min="3" max="40" style="width:52px">
+      <button class="sm" data-tag="note">📝 ملاحظة</button><input type="text" id="padNoteT" placeholder="نص الملاحظة" style="width:130px">
+      <button class="sm" id="padDelSel">✕ حذف</button></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint">ارسم بحرية — ما يتحول شي لوحده. «⬚ تحديد» واختار الرسمة وگول شنو هي حتى تصير بالماكيت. سحب بالزر اليمين (أو Space) يحرك اللوحة، والعجلة تكبّر.</span>
+      <span style="display:flex;gap:6px;flex:none"><button class="sm" id="padPng">💾 حفظ صورة</button><button class="sm pri2" id="padSheet">➕ أضف للوحة</button></span></div>
+  </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">
     <div class="hint" style="margin-bottom:8px">احفظ تصاميمك ولوحاتك وروابط المراجعة وملاحظاتها في حسابك الشخصي للوصول إليها من أي جهاز.</div>
@@ -4096,41 +4125,42 @@ body.cmp-on #toolRail,body.cmp-on #camHud{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="form-ops-logic.js?v=1795856361"></script>
-<script src="context-logic.js?v=1795856361"></script>
-<script src="wind-logic.js?v=1795856361"></script>
-<script src="plan2d-logic.js?v=1795856361"></script>
-<script src="sketch-logic.js?v=1795856361"></script>
-<script src="sketch-image-logic.js?v=1795856361"></script>
-<script src="areas-logic.js?v=1795856361"></script>
-<script src="shadow-heatmap-logic.js?v=1795856361"></script>
-<script src="solar-opt-logic.js?v=1795856361"></script>
-<script src="explode-logic.js?v=1795856361"></script>
-<script src="hand-render-logic.js?v=1795856361"></script>
-<script src="ai-render-logic.js?v=1795856361"></script>
-<script src="night-logic.js?v=1795856361"></script>
-<script src="ar-logic.js?v=1795856361"></script>
-<script src="laser-logic.js?v=1795856361"></script>
-<script src="stl-logic.js?v=1795856361"></script>
-<script src="critic-logic.js?v=1795856361"></script>
-<script src="crowd-logic.js?v=1795856361"></script>
-<script src="view-logic.js?v=1795856361"></script>
-<script src="diff-logic.js?v=1795856361"></script>
-<script src="pres-logic.js?v=1795856361"></script>
-<script src="section-logic.js?v=1795856361"></script>
-<script src="site-logic.js?v=1795856361"></script>
-<script src="facade-logic.js?v=1795856361"></script>
-<script src="mass-logic.js?v=1795856361"></script>
-<script src="analysis-studio-logic.js?v=1795856361"></script>
-<script src="code-check-logic.js?v=1795856361"></script>
-<script src="massing-anim-logic.js?v=1795856361"></script>
-<script src="spatial-program-logic.js?v=1795856361"></script>
-<script src="snap-guides-logic.js?v=1795856361"></script>
-<script src="i18n.js?v=1795856361"></script>
-<script src="occupancy-chart.js?v=1795856361"></script>
-<script src="unsaved-logic.js?v=1795856361"></script>
+<script src="form-ops-logic.js?v=1795856608"></script>
+<script src="context-logic.js?v=1795856608"></script>
+<script src="wind-logic.js?v=1795856608"></script>
+<script src="plan2d-logic.js?v=1795856608"></script>
+<script src="sketch-logic.js?v=1795856608"></script>
+<script src="sketch-image-logic.js?v=1795856608"></script>
+<script src="areas-logic.js?v=1795856608"></script>
+<script src="shadow-heatmap-logic.js?v=1795856608"></script>
+<script src="solar-opt-logic.js?v=1795856608"></script>
+<script src="explode-logic.js?v=1795856608"></script>
+<script src="hand-render-logic.js?v=1795856608"></script>
+<script src="ai-render-logic.js?v=1795856608"></script>
+<script src="night-logic.js?v=1795856608"></script>
+<script src="ar-logic.js?v=1795856608"></script>
+<script src="laser-logic.js?v=1795856608"></script>
+<script src="stl-logic.js?v=1795856608"></script>
+<script src="critic-logic.js?v=1795856608"></script>
+<script src="crowd-logic.js?v=1795856608"></script>
+<script src="view-logic.js?v=1795856608"></script>
+<script src="diff-logic.js?v=1795856608"></script>
+<script src="pres-logic.js?v=1795856608"></script>
+<script src="pad-logic.js?v=1795856608"></script>
+<script src="section-logic.js?v=1795856608"></script>
+<script src="site-logic.js?v=1795856608"></script>
+<script src="facade-logic.js?v=1795856608"></script>
+<script src="mass-logic.js?v=1795856608"></script>
+<script src="analysis-studio-logic.js?v=1795856608"></script>
+<script src="code-check-logic.js?v=1795856608"></script>
+<script src="massing-anim-logic.js?v=1795856608"></script>
+<script src="spatial-program-logic.js?v=1795856608"></script>
+<script src="snap-guides-logic.js?v=1795856608"></script>
+<script src="i18n.js?v=1795856608"></script>
+<script src="occupancy-chart.js?v=1795856608"></script>
+<script src="unsaved-logic.js?v=1795856608"></script>
 <script>
-(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795856361';document.body.appendChild(s)}
+(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795856608';document.body.appendChild(s)}
 if(!q)return go();var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#0f172a;z-index:99;font:600 16px "IBM Plex Sans Arabic",Tajawal,sans-serif';ov.textContent=(window.L?L('جارٍ فتح التصميم…','Opening design…'):'جارٍ فتح التصميم…');document.body.appendChild(ov);
 fetch('https://kwoftzpxtytcgahsgjro.supabase.co/rest/v1/reviews?select=*&id=eq.'+encodeURIComponent(q),{headers:{apikey:'sb_publishable_YHx-GmgyEdNhCqhf98Ds2w_oCZAMMDp'}}).then(function(r){return r.json()}).then(function(j){if(j&&j[0])window.MC3D_REVIEW={name:j[0].name,st:j[0].st,key:q,remote:true};else alert((window.L?L('هذا الرابط غير صالح — يُرجى التحقق من الرابط','Invalid review link — please check the URL'):'هذا الرابط غير صالح — يُرجى التحقق من الرابط'))}).catch(function(){alert((window.L?L('تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت','Unable to open design — check your internet connection'):'تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت'))}).then(function(){ov.remove();go()})})();
 </script>

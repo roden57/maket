@@ -1192,6 +1192,7 @@
           <button class="big" id="bSketchFree"><i><svg class="ic"><use href="#i-pencil"/></svg></i>ارسم بإيدك على الأرض</button>
           <div class="hint">ارسم بالماوس أو القلم: <b>شكل مسكّر</b> يصير كتلة بنفس شكله (مستطيل، دائرة، مضلع) وزواياه تتعدّل، و<b>خط مفتوح</b> يصير جناح. الطوابق والمادة من الإعدادات تحت. Ctrl+Z للتراجع.</div>
           <div class="fld"><span class="fld-lbl">عرض الجناح (للخط المفتوح) م</span><input type="number" id="skBarW" value="12" min="3" max="60" step="1"></div>
+          <button class="big pri2" id="bPad"><i><svg class="ic"><use href="#i-pencil"/></svg></i>🖌 لوحة رسم يدوي (ارسم بحرية)</button>
           <button class="big" id="bSkImg"><i><svg class="ic"><use href="#i-camera"/></svg></i>من صورة سكيج ورقي</button>
         </div>
       </div>
@@ -1509,6 +1510,24 @@
     <div class="pr-add"><button class="sm pri2" id="prAuto">✨ عرض جاهز تلقائي</button><button class="sm" id="prAddView">📷 أضف الزاوية الحالية</button><button class="sm" id="prAddTitle">🏷 عنوان</button><button class="sm" id="prAddOrbit">🔄 دوران</button><button class="sm" id="prAddCmp">⚖ قبل / بعد</button><button class="sm" id="prAddSheet">🖼 اللوحة</button><button class="sm" id="prAddEvac">🚶 الإخلاء</button></div>
     <div id="prList" class="pr-list"></div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint" id="prCount"></span><button class="sm pri2" id="prGo" style="font-size:14px;padding:6px 18px">▶ ابدأ العرض</button></div>
+  </div>
+  <div id="mPad" style="display:none;font-size:13px;width:min(1280px,95vw);max-width:100%">
+    <div class="pad-bar">
+      <div class="hd-seg"><button class="sm" data-pt="pen" title="قلم (P)">✏️ قلم</button><button class="sm" data-pt="line" title="خط مستقيم (L)">📏 خط</button><button class="sm" data-pt="erase" title="ممحاة (E)">🧽 ممحاة</button><button class="sm" data-pt="sel" title="تحديد: اضغط على خط أو دوّر عليه (V)">⬚ تحديد</button></div>
+      <div class="pad-cols"><button data-pc="#1f2937" style="--c:#1f2937" title="أسود"></button><button data-pc="#2563eb" style="--c:#2563eb" title="أزرق"></button><button data-pc="#dc2626" style="--c:#dc2626" title="أحمر"></button><button data-pc="#16a34a" style="--c:#16a34a" title="أخضر"></button><button data-pc="#d97706" style="--c:#d97706" title="برتقالي"></button><button data-pc="#9ca3af" style="--c:#9ca3af" title="رمادي"></button></div>
+      <div class="hd-seg"><button class="sm" data-pw="2">رفيع</button><button class="sm" data-pw="4">وسط</button><button class="sm" data-pw="8">عريض</button></div>
+      <button class="sm" id="padUndo" title="تراجع (Ctrl+Z)">↶</button><button class="sm" id="padRedo" title="إعادة (Ctrl+Y)">↷</button><button class="sm" id="padClear">🗑 مسح الكل</button>
+      <label class="fm-chk"><input type="checkbox" id="padUnder" checked> المسقط تحت الرسم</label><button class="sm" id="padFitB" title="إرجاع العرض">⤢</button>
+    </div>
+    <div class="pad-wrap"><canvas id="padCv"></canvas></div>
+    <div class="pad-tags" id="padTagBar" style="display:none"><b id="padSelN"></b><span class="hint">هذا شنو؟</span>
+      <button class="sm" data-tag="mass">🏢 كتلة</button><span class="hint">طوابق</span><input type="number" id="padF" value="2" min="1" max="60" style="width:52px">
+      <button class="sm" data-tag="court">🟩 فناء</button><button class="sm" data-tag="green">🌳 مساحة خضراء</button>
+      <button class="sm" data-tag="road">🛣 شارع</button><span class="hint">عرض</span><input type="number" id="padRoadW" value="10" min="3" max="40" style="width:52px">
+      <button class="sm" data-tag="note">📝 ملاحظة</button><input type="text" id="padNoteT" placeholder="نص الملاحظة" style="width:130px">
+      <button class="sm" id="padDelSel">✕ حذف</button></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px"><span class="hint">ارسم بحرية — ما يتحول شي لوحده. «⬚ تحديد» واختار الرسمة وگول شنو هي حتى تصير بالماكيت. سحب بالزر اليمين (أو Space) يحرك اللوحة، والعجلة تكبّر.</span>
+      <span style="display:flex;gap:6px;flex:none"><button class="sm" id="padPng">💾 حفظ صورة</button><button class="sm pri2" id="padSheet">➕ أضف للوحة</button></span></div>
   </div>
   <div id="mInput" style="display:none;font-size:13px"><div class="fld" style="margin:8px 0"><input type="text" id="inpVal" style="width:min(360px,80vw)"></div><button class="sm pri2" id="inpOk">موافق</button></div>
   <div id="mAuth" style="display:none;font-size:13px">

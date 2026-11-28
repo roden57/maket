@@ -608,7 +608,7 @@ $('bDelD').onclick=e=>{const n=$('dsel').value;if(!n||!designs[n])return;arm(e.c
   const ok=LS.set('mc3d_designs',designs)&&LS.set('mc3d_cur',state)&&LS.set('mc3d_name',curName);fillDesigns();$('dsel').value=curName;refresh();flushLocalSaveClean(ok);flash(L('حُذف نهائياً: ','Permanently deleted: ')+n+(designs[curName]?L(' — المفتوح حالياً: ',' — current: ')+curName:''))})};
 addEventListener('storage',e=>{if(e.key==='mc3d_designs'){syncDesigns();fillDesigns();$('dsel').value=curName}
  if(e.key==='mc3d_sheets'&&typeof sheets!=='undefined'){const d=LS.get('mc3d_sheets');if(d){Object.keys(sheets).forEach(k=>{if(!(k in d)&&k!==curSheet)delete sheets[k]});Object.keys(d).forEach(k=>{if(k!==curSheet)sheets[k]=d[k]});fillSheets()}}});
-const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],pres:['mPres','عرض المناقشة'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
+const MODALS={io:['mIO','نسخ / لصق التصميم'],shot:['mShot','صورة النموذج'],help:['mHelp','دليل الاستخدام'],crop:['mCrop','قص اللقطة'],quick:['mQuick','لوحة سريعة — اختر المحتوى'],report:['mReport','تقرير المساحات'],export:['mExport','تصدير — اختر الصيغة'],input:['mInput',''],auth:['mAuth','الحساب'],notes:['mNotes','الملاحظات على الكتل'],prog:['mProg','توزيع البرنامج الوظيفي على الكتل والطوابق'],rvinfo:['mRvInfo','مشاركة للمراجعة'],anim:['mAnim','استوديو فيديو تكوّن الكتلة'],share:['mShare','مشاركة التصميم للمراجعة'],rvwelcome:['mRvWelcome','مراجعة تصميم'],rvproj:['mRvProj','تفاصيل المشروع'],rvnote:['mRvNote','ملاحظة'],skimg:['mSkImg','كتل من صورة سكيج'],hand:['mHand','رسم يدوي'],ai:['mAi','رندر واقعي بالذكاء الاصطناعي'],ar:['mAr','واقع معزز على الموبايل'],laser:['mLaser','ملفات ليزر للماكيت'],stl:['mStl','طباعة ثلاثية الأبعاد'],critic:['mCritic','ناقد التصميم'],crowd:['mCrowd','محاكاة الحركة والإخلاء'],pres:['mPres','عرض المناقشة'],pad:['mPad','لوحة رسم يدوي'],keys:['mKeys','اختصارات لوحة المفاتيح'],ctxq:['mCtxQ','إضافة مبنى مجاور'],osm:['mOsm','استيراد المباني المحيطة من OpenStreetMap']};
 function modal(kind){$('modal').style.display='flex';Object.entries(MODALS).forEach(([k,[id]])=>{const e=$(id);if(e)e.style.display=k===kind?'block':'none'});$('modal').querySelector('.box').classList.toggle('wide',kind==='prog');$('mTitle').textContent=dn('modals',kind,(MODALS[kind]||[0,''])[1])}
 $('bIO').onclick=()=>{$('ioText').value=JSON.stringify(state);modal('io')};
 $('mClose').onclick=()=>{$('modal').style.display='none';crop=null};
@@ -4793,3 +4793,103 @@ document.addEventListener('fullscreenchange',()=>{if(PR.on&&!document.fullscreen
 function cmpFocus(){const ov=$('cmpOv');if(!ov)return;const on=!ov.classList.contains('focus');ov.classList.toggle('focus',on);tg('cmpFocus',on);if(on)flash(L('تركيز: اضغط F مرة ثانية حتى ترجع الأسماء والأدوات','Focus: press F again to bring names and tools back'))}
 function cmpIdle(){const ov=$('cmpOv');if(!ov||ov.dataset.idleOn)return;ov.dataset.idleOn=1;let t=0;const poke=e=>{if(!cmp.on)return;ov.classList.remove('idle');clearTimeout(t);t=setTimeout(()=>{if(cmp.on)ov.classList.add('idle')},2200)};
  el.addEventListener('pointermove',poke);el.addEventListener('pointerdown',poke);poke()}
+
+// ================= FREE DRAWING PAD («لوحة رسم يدوي») =================
+// A plain drawing board over the site plan: pen / straight line / eraser / select, colours and widths, undo.
+// Nothing is recognised by itself: select strokes and say what they are (mass with floors, courtyard, green, road,
+// note) — only then a block is made. Strokes live in state.pad (site metres) and are saved with the design.
+const pad={tool:'pen',col:'#1f2937',wpx:3,strokes:[],sel:new Set(),hist:[],redo:[],cur:null,lasso:null,view:null,under:true,pan:null,dirty:false};
+const PAD_TAG={mass:['كتلة','#2563eb'],court:['فناء','#16a34a'],green:['أخضر','#22c55e'],road:['شارع','#475569'],note:['ملاحظة','#b45309']};
+function padLoad(){const P=state.pad&&Array.isArray(state.pad.strokes)?state.pad.strokes:[];pad.strokes=JSON.parse(JSON.stringify(P));pad.sel.clear();pad.hist=[];pad.redo=[]}
+function padStore(){state.pad={strokes:pad.strokes};save();pad.dirty=false}
+function padPush(){pad.hist.push(JSON.stringify(pad.strokes));if(pad.hist.length>80)pad.hist.shift();pad.redo=[]}
+function padFit(){const cv=$('padCv'),box=cv.parentElement,dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(box.clientWidth*dpr);cv.height=Math.round(box.clientHeight*dpr);cv.style.width=box.clientWidth+'px';cv.style.height=box.clientHeight+'px';
+ if(!pad.view){const W=state.site.w*1.25,D=state.site.d*1.25,k=Math.min(cv.width/W,cv.height/D);pad.view={k,cx:0,cz:0}}padDraw()}
+const padX=x=>$('padCv').width/2+(x-pad.view.cx)*pad.view.k,padZ=z=>$('padCv').height/2+(z-pad.view.cz)*pad.view.k;
+function padW(e){const cv=$('padCv'),r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*cv.width/r.width,sy=(e.clientY-r.top)*cv.height/r.height;return [pad.view.cx+(sx-cv.width/2)/pad.view.k,pad.view.cz+(sy-cv.height/2)/pad.view.k]}
+function padPath(g,P){if(P.length<2){g.moveTo(padX(P[0][0]),padZ(P[0][1]));g.lineTo(padX(P[0][0])+.1,padZ(P[0][1]));return}
+ g.moveTo(padX(P[0][0]),padZ(P[0][1]));for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,mz=(P[i][1]+P[i+1][1])/2;g.quadraticCurveTo(padX(P[i][0]),padZ(P[i][1]),padX(mx),padZ(mz))}g.lineTo(padX(P[P.length-1][0]),padZ(P[P.length-1][1]))}
+function padDraw(){const cv=$('padCv');if(!cv||!pad.view)return;const g=cv.getContext('2d'),dpr=cv.width/cv.clientWidth;g.fillStyle='#fbfaf6';g.fillRect(0,0,cv.width,cv.height);
+ // light grid every 5 m
+ const step=5*pad.view.k;if(step>6){g.strokeStyle='rgba(148,163,184,.18)';g.lineWidth=1;const x0=padX(Math.floor((pad.view.cx-cv.width/2/pad.view.k)/5)*5),z0=padZ(Math.floor((pad.view.cz-cv.height/2/pad.view.k)/5)*5);g.beginPath();for(let x=x0;x<cv.width;x+=step){g.moveTo(x,0);g.lineTo(x,cv.height)}for(let z=z0;z<cv.height;z+=step){g.moveTo(0,z);g.lineTo(cv.width,z)}g.stroke()}
+ if(pad.under){g.save();g.setLineDash([8*dpr,6*dpr]);g.strokeStyle='#94a3b8';g.lineWidth=1.2*dpr;g.strokeRect(padX(-state.site.w/2),padZ(-state.site.d/2),state.site.w*pad.view.k,state.site.d*pad.view.k);g.restore();
+  state.blocks.forEach(b=>{if(!b||b.hidden||isProp(b))return;const R=footprint(b);if(!R||!R[0])return;g.beginPath();R.forEach(r=>r.forEach(([x,z],i)=>i?g.lineTo(padX(x),padZ(z)):g.moveTo(padX(x),padZ(z))));g.closePath();
+   g.fillStyle=isFlat(b)?'rgba(134,239,172,.18)':'rgba(148,163,184,.16)';g.fill('evenodd');g.strokeStyle='rgba(100,116,139,.45)';g.lineWidth=1*dpr;g.stroke()})}
+ // tagged shapes: tinted fill + label
+ pad.strokes.forEach(s=>{if(!s.tag||!window.MC3D_PAD)return;const o=MC3D_PAD.outline([s]);if(!o)return;const [lab,c]=PAD_TAG[s.tag.k]||['',''];
+  if(o.closed&&s.tag.k!=='road'&&s.tag.k!=='note'){g.beginPath();o.pts.forEach(([x,z],i)=>i?g.lineTo(padX(x),padZ(z)):g.moveTo(padX(x),padZ(z)));g.closePath();g.fillStyle=c+'22';g.fill()}
+  let cx=0,cz=0;s.pts.forEach(p=>{cx+=p[0]/s.pts.length;cz+=p[1]/s.pts.length});const t=s.tag.k==='note'?s.tag.text||lab:s.tag.k==='mass'?`${lab} · ${s.tag.f||1} ${L('ط','fl')}`:lab;
+  g.font=`600 ${12*dpr}px "IBM Plex Sans Arabic",Tajawal,sans-serif`;g.textAlign='center';const tw=g.measureText(t).width+10*dpr;g.fillStyle='rgba(255,255,255,.9)';g.fillRect(padX(cx)-tw/2,padZ(cz)-10*dpr,tw,20*dpr);g.fillStyle=c;g.fillText(t,padX(cx),padZ(cz)+4*dpr)});
+ // strokes (selected glow first)
+ pad.strokes.forEach((s,i)=>{if(!pad.sel.has(i))return;g.beginPath();padPath(g,s.pts);g.strokeStyle='rgba(37,99,235,.35)';g.lineWidth=Math.max(6*dpr,s.w*pad.view.k+8*dpr);g.lineCap=g.lineJoin='round';g.stroke()});
+ const drawS=s=>{g.beginPath();padPath(g,s.pts);g.strokeStyle=s.c;g.lineWidth=Math.max(1,s.w*pad.view.k);g.lineCap=g.lineJoin='round';g.stroke()};
+ pad.strokes.forEach(drawS);if(pad.cur)drawS(pad.cur);
+ if(pad.lasso&&pad.lasso.length>1){g.beginPath();padPath(g,pad.lasso);g.setLineDash([6*dpr,4*dpr]);g.strokeStyle='#2563eb';g.lineWidth=1.5*dpr;g.stroke();g.setLineDash([])}
+ g.fillStyle='#0f172a';g.font=`${12*dpr}px sans-serif`;g.textAlign='left';g.fillText('N ↑',10*dpr,18*dpr);
+ const n=pad.sel.size;$('padTagBar').style.display=n?'flex':'none';$('padSelN').textContent=n?L(`${n} محدد`,`${n} selected`):'';
+ document.querySelectorAll('#mPad [data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===pad.tool));document.querySelectorAll('#mPad [data-pc]').forEach(b=>b.classList.toggle('on',b.dataset.pc===pad.col));
+ document.querySelectorAll('#mPad [data-pw]').forEach(b=>b.classList.toggle('on',+b.dataset.pw===pad.wpx));$('padUndo').disabled=!pad.hist.length;$('padRedo').disabled=!pad.redo.length;
+ $('padCv').style.cursor=pad.tool==='erase'?'cell':pad.tool==='sel'?'default':'crosshair'}
+function padOpen(){padLoad();pad.view=null;modal('pad');setTimeout(padFit,30)}
+$('bPad').onclick=padOpen;
+document.querySelectorAll('#mPad [data-pt]').forEach(b=>b.onclick=()=>{pad.tool=b.dataset.pt;if(pad.tool!=='sel')pad.sel.clear();padDraw()});
+document.querySelectorAll('#mPad [data-pc]').forEach(b=>b.onclick=()=>{pad.col=b.dataset.pc;if(pad.tool==='erase'||pad.tool==='sel')pad.tool='pen';padDraw()});
+document.querySelectorAll('#mPad [data-pw]').forEach(b=>b.onclick=()=>{pad.wpx=+b.dataset.pw;padDraw()});
+$('padUnder').onchange=e=>{pad.under=e.target.checked;padDraw()};
+$('padUndo').onclick=()=>{if(!pad.hist.length)return;pad.redo.push(JSON.stringify(pad.strokes));pad.strokes=JSON.parse(pad.hist.pop());pad.sel.clear();padStore();padDraw()};
+$('padRedo').onclick=()=>{if(!pad.redo.length)return;pad.hist.push(JSON.stringify(pad.strokes));pad.strokes=JSON.parse(pad.redo.pop());pad.sel.clear();padStore();padDraw()};
+$('padClear').onclick=e=>arm(e.currentTarget,()=>{padPush();pad.strokes=[];pad.sel.clear();padStore();padDraw()});
+$('padFitB').onclick=()=>{pad.view=null;padFit()};
+addEventListener('resize',()=>{if($('mPad').style.display==='block'&&$('modal').style.display==='flex')padFit()});
+// pointer: draw / line / erase / lasso; right or middle button (or space) pans; wheel zooms at the cursor
+const cvP=$('padCv');let padSpace=false;
+cvP.addEventListener('contextmenu',e=>e.preventDefault());
+cvP.addEventListener('wheel',e=>{e.preventDefault();const [x,z]=padW(e),f=Math.exp(-e.deltaY*.0015),k=Math.max(.5,Math.min(80,pad.view.k*f));pad.view.cx=x-(x-pad.view.cx)*pad.view.k/k;pad.view.cz=z-(z-pad.view.cz)*pad.view.k/k;pad.view.k=k;padDraw()},{passive:false});
+cvP.addEventListener('pointerdown',e=>{try{cvP.setPointerCapture(e.pointerId)}catch(er){}const [x,z]=padW(e);
+ if(e.button===1||e.button===2||padSpace){pad.pan={sx:e.clientX,sy:e.clientY,cx:pad.view.cx,cz:pad.view.cz};return}if(e.button!==0)return;
+ if(pad.tool==='erase'){padPush();pad.erasing=true;padErase(x,z);return}
+ if(pad.tool==='sel'){const i=MC3D_PAD.hit(pad.strokes,x,z,6/pad.view.k);if(i>=0){if(!e.shiftKey&&!pad.sel.has(i))pad.sel.clear();pad.sel.has(i)&&e.shiftKey?pad.sel.delete(i):pad.sel.add(i);padDraw();return}if(!e.shiftKey)pad.sel.clear();pad.lasso=[[x,z]];padDraw();return}
+ const pr=e.pointerType==='pen'&&e.pressure>0?.5+e.pressure:1;pad.cur={id:MC3D_PAD.uid(),pts:[[x,z]],w:+(pad.wpx*pr/pad.view.k*(cvP.width/cvP.clientWidth)).toFixed(3),c:pad.col,line:pad.tool==='line'};padDraw()});
+cvP.addEventListener('pointermove',e=>{if(pad.pan){const s=cvP.width/cvP.clientWidth;pad.view.cx=pad.pan.cx-(e.clientX-pad.pan.sx)*s/pad.view.k;pad.view.cz=pad.pan.cz-(e.clientY-pad.pan.sy)*s/pad.view.k;padDraw();return}
+ const ce=e.getCoalescedEvents?e.getCoalescedEvents():null,evs=ce&&ce.length?ce:[e];
+ if(pad.erasing){const [x,z]=padW(e);padErase(x,z);return}
+ if(pad.lasso){evs.forEach(ev=>pad.lasso.push(padW(ev)));padDraw();return}
+ if(!pad.cur)return;if(pad.cur.line){pad.cur.pts=[pad.cur.pts[0],padW(e)]}else evs.forEach(ev=>{const p=padW(ev),q=pad.cur.pts[pad.cur.pts.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])*pad.view.k>1.2)pad.cur.pts.push(p)});padDraw()});
+cvP.addEventListener('pointerup',e=>{if(pad.pan){pad.pan=null;return}
+ if(pad.erasing){pad.erasing=false;padStore();padDraw();return}
+ if(pad.lasso){const got=MC3D_PAD.lasso(pad.strokes,pad.lasso,.6);got.forEach(i=>pad.sel.add(i));pad.lasso=null;padDraw();return}
+ if(!pad.cur)return;const s=pad.cur;pad.cur=null;if(s.pts.length<2&&!s.line){s.pts.push([s.pts[0][0]+.05,s.pts[0][1]])}
+ padPush();s.pts=MC3D_PAD.simplify(s.pts,Math.max(.03,.6/pad.view.k));delete s.line;pad.strokes.push(s);padStore();padDraw()});
+function padErase(x,z){const hit=MC3D_PAD.touched(pad.strokes,x,z,8/pad.view.k);if(!hit.length)return;const H=new Set(hit);pad.strokes=pad.strokes.filter((s,i)=>!H.has(i));pad.sel.clear();padDraw()}
+addEventListener('keydown',e=>{if($('modal').style.display!=='flex'||$('mPad').style.display!=='block')return;const t=e.target;if(['INPUT','SELECT','TEXTAREA'].includes(t.tagName))return;
+ if(e.code==='Space'){padSpace=true;e.preventDefault();return}
+ const ctrl=e.ctrlKey||e.metaKey;if(ctrl&&e.code==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();e.shiftKey?$('padRedo').click():$('padUndo').click();return}
+ if(ctrl&&e.code==='KeyY'){e.preventDefault();e.stopImmediatePropagation();$('padRedo').click();return}
+ if((e.key==='Delete'||e.key==='Backspace')&&pad.sel.size){e.preventDefault();$('padDelSel').click();return}
+ const m={KeyP:'pen',KeyL:'line',KeyE:'erase',KeyV:'sel'}[e.code];if(m&&!ctrl){pad.tool=m;padDraw()}},true);
+addEventListener('keyup',e=>{if(e.code==='Space')padSpace=false});
+// tag the selection: only now does a drawing become a block
+$('padDelSel').onclick=()=>{if(!pad.sel.size)return;padPush();pad.strokes=pad.strokes.filter((s,i)=>!pad.sel.has(i));pad.sel.clear();padStore();padDraw()};
+function padMakeBlock(o,kind){const closed=o.closed;let pts=o.pts.map(p=>p.slice());if(closed)pts.push(pts[0].slice());
+ const R=MC3D_SKETCH.recognize(pts,{grid:snapStep,minSize:2,snapDeg:8,barWidth:kind==='road'?Math.max(3,+$('padRoadW').value||10):12});const r=R.find(x=>closed?x.kind!=='bar':true)||R[0];if(!r)return null;
+ const b=norm(skToBlock(r));return b}
+document.querySelectorAll('#mPad [data-tag]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.tag,idx=[...pad.sel].sort((a,b)=>a-b);if(!idx.length)return;const S=idx.map(i=>pad.strokes[i]);
+ if(k==='note'){const txt=$('padNoteT').value.trim()||L('ملاحظة','Note');padPush();idx.forEach(i=>{pad.strokes[i].tag={k:'note',text:txt}});pad.sel.clear();padStore();padDraw();return flash(L('📝 انحفظت الملاحظة على الرسمة','📝 Note saved'))}
+ if(!window.MC3D_SKETCH||!window.MC3D_PAD)return;const o=MC3D_PAD.outline(S);if(!o||o.pts.length<2)return flash(L('الرسمة صغيرة هواية','Drawing too small'));
+ if(k!=='road'&&!o.closed)return flash(L('هاي الرسمة مفتوحة — سكّرها (أو حدد كل الخطوط اللي تسوّي الشكل) حتى تصير كتلة','This drawing is open — close it or select all its lines'));
+ snap(true);let made=null,court=false;
+ if(k==='court'){const b=padMakeBlock(o,k);if(!b)return;const par=state.blocks.find(p=>p&&p.shape==='box'&&!p.hidden&&counts(p)&&MC3D_PAD.pip(footprint(p)[0],b.x,b.z));
+  if(par&&b.shape==='box'){const a=(par.rot||0)*Math.PI/180,dx=b.x-par.x,dz=b.z-par.z;par.form=Object.assign({},par.form||{},{court:{w:+b.w.toFixed(2),d:+b.d.toFixed(2),ox:+(dx*Math.cos(a)+dz*Math.sin(a)).toFixed(2),oz:+(-dx*Math.sin(a)+dz*Math.cos(a)).toFixed(2),f0:0}});court=true;made=par}
+  else{Object.assign(b,{mat:'green',fn:'',f:1,name:L('فناء','Courtyard')});state.blocks.push(b);made=b}}
+ else{const b=padMakeBlock(o,k);if(!b)return flash(L('ما كدرت أفهم الشكل','Could not read the shape'));
+  if(k==='mass'){b.f=Math.max(1,parseInt($('padF').value)||2);b.mat='white';b.name=L('كتلة من الرسم','Drawn mass')}
+  if(k==='green')Object.assign(b,{mat:'green',fn:'',f:1,name:L('مساحة خضراء','Green')});
+  if(k==='road')Object.assign(b,{mat:'asphalt',fn:'',f:1,name:L('شارع','Road')});
+  state.blocks.push(b);made=b}
+ ensureIds(state);padPush();idx.forEach(i=>{pad.strokes[i].tag={k,f:k==='mass'?made.f:undefined,bid:made&&made.id}});pad.sel.clear();state.pad={strokes:pad.strokes};refresh();padDraw();
+ flash(court?L(`✓ صار فناء داخل «${made.name}»`,'✓ Courtyard cut into the mass'):L(`✓ انضافت ${PAD_TAG[k][0]} للماكيت — Ctrl+Z بالماكيت للتراجع`,`✓ Added to the model`))});
+// export
+function padImage(){const cv=$('padCv');return cv.toDataURL('image/png')}
+$('padPng').onclick=async()=>{const blob=await new Promise(r=>$('padCv').toBlob(r,'image/png'));if(!blob)return;const name=`${String(curName||'sketch').replace(/[\\/:*?"<>|]/g,'_')} — ${L('رسم يدوي','sketch')}.png`;
+ try{await DL.save({filename:name,data:blob});flash(L('حُفظ الملف ✓','Saved ✓'))}catch(e){flash(L('أُلغي التنزيل','Download cancelled'))}};
+$('padSheet').onclick=()=>{const cv=$('padCv');sPush();const it=addImgItem({data:padImage(),ar:cv.height/cv.width},null,L('سكيج','Sketch'));setSSel([it.id]);if(sheetOpen)renderSheet();flash(L('أُضيفت الرسمة للوحة ✓','Added to the sheet ✓'))};
