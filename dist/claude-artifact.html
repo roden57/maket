@@ -2377,6 +2377,13 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
 /* view analysis legend */
 .vw-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;margin-top:4px}
 .vw-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-start:6px}
+/* version diff in compare */
+.cp-d{margin-top:4px;font-size:11.5px;line-height:1.6;max-width:340px}
+.cp-chip{display:inline-block;border-radius:10px;padding:0 7px;margin:1px 2px 1px 0;background:color-mix(in srgb,var(--c) 30%,#fff);border:1px solid var(--c)}
+.cp-d details summary{cursor:pointer;color:var(--acc)}
+.cp-dl{max-height:150px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;margin-top:2px}
+#cmpLeg{position:absolute;bottom:62px;left:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 2px 10px rgba(15,23,42,.12);font-size:11.5px;pointer-events:auto;max-width:calc(50% - 20px)}
+#cmpLeg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -7506,6 +7513,88 @@ kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--l
   function ramp(t) { t = Math.max(0, Math.min(1, t)); const h = 0 + 120 * t; return 'hsl(' + h.toFixed(0) + ',78%,' + (48 + 6 * (1 - Math.abs(t - 0.5) * 2)).toFixed(0) + '%)'; }
 
   return { samples, rayDist, edgesOf, facadeViews, isovist, ramp, bearingOf };
+});
+
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MC3D_DIFF = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Difference between two versions of a design (before A → after B): which masses were added, removed, changed
+  // (moved / resized / turned / floors / height / form) or only re-labelled (function / material / name), and which
+  // stayed the same. Masses are matched by id, name and footprint overlap, so copies and re-ordered lists still match.
+
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  const r1 = v => Math.round(v * 10) / 10;
+
+  function aabb(b) {
+    const a = num(b.rot, 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = num(b.w, 0), d = num(b.d, 0);
+    const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2, x = num(b.x, 0), z = num(b.z, 0);
+    return { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz };
+  }
+  function iou(a, b) {
+    const A = aabb(a), B = aabb(b), ix = Math.max(0, Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0)), iz = Math.max(0, Math.min(A.z1, B.z1) - Math.max(A.z0, B.z0));
+    const I = ix * iz, U = (A.x1 - A.x0) * (A.z1 - A.z0) + (B.x1 - B.x0) * (B.z1 - B.z0) - I;
+    return U > 0 ? I / U : 0;
+  }
+  const keep = b => b && !b.hidden;
+
+  /** list of changes between two matched masses: [{k, text}] ; geometry kinds: move size turn floors height shape form */
+  function changesOf(a, b) {
+    const C = [], add = (k, text) => C.push({ k, text });
+    const dist = Math.hypot(num(b.x, 0) - num(a.x, 0), num(b.z, 0) - num(a.z, 0));
+    if (dist > 0.3) add('move', `انتقلت ${r1(dist)} م`);
+    if (Math.abs(num(a.w, 0) - num(b.w, 0)) > 0.1 || Math.abs(num(a.d, 0) - num(b.d, 0)) > 0.1) add('size', `الأبعاد ${r1(num(a.w, 0))}×${r1(num(a.d, 0))} ← ${r1(num(b.w, 0))}×${r1(num(b.d, 0))}`);
+    let dr = ((num(b.rot, 0) - num(a.rot, 0)) % 360 + 540) % 360 - 180; if (Math.abs(dr) > 0.5) add('turn', `انلفّت ${r1(dr)}°`);
+    if (num(a.f, 1) !== num(b.f, 1)) add('floors', `الطوابق ${num(a.f, 1)} ← ${num(b.f, 1)}`);
+    if (Math.abs(num(a.y0, 0) - num(b.y0, 0)) > 0.1) add('height', `منسوب القاعدة ${r1(num(a.y0, 0))} ← ${r1(num(b.y0, 0))} م`);
+    if ((a.shape || 'box') !== (b.shape || 'box')) add('shape', `الشكل ${a.shape || 'box'} ← ${b.shape || 'box'}`);
+    if (JSON.stringify(a.form || null) !== JSON.stringify(b.form || null) || JSON.stringify(a.pts || null) !== JSON.stringify(b.pts || null)) add('form', 'تغيّر الشكل (فناء/تراجعات/سقف)');
+    if ((a.fn || '') !== (b.fn || '')) add('fn', 'تغيّرت الوظيفة');
+    if ((a.mat || '') !== (b.mat || '')) add('mat', 'تغيّرت المادة');
+    if ((a.name || '') !== (b.name || '')) add('name', `الاسم «${a.name || ''}» ← «${b.name || ''}»`);
+    return C;
+  }
+  const GEO = new Set(['move', 'size', 'turn', 'floors', 'height', 'shape', 'form']);
+
+  /**
+   * compare(A, B): A, B arrays of blocks. returns {
+   *   a: status per A index ('same'|'changed'|'meta'|'removed'|null for hidden), b: status per B index ('same'|'changed'|'meta'|'added'|null),
+   *   pairs:[{ia, ib, status, changes}], added:[ib], removed:[ia], counts:{same, changed, meta, added, removed} }
+   */
+  function compare(A, B) {
+    const cand = [];
+    (A || []).forEach((a, i) => {
+      if (!keep(a)) return;
+      (B || []).forEach((b, j) => {
+        if (!keep(b)) return;
+        const ov = iou(a, b), sameId = a.id && b.id && a.id === b.id, sameName = a.name && a.name === b.name;
+        const dist = Math.hypot(num(a.x, 0) - num(b.x, 0), num(a.z, 0) - num(b.z, 0));
+        let s = ov * 3 + (sameId ? 1.2 : 0) + (sameName ? 0.8 : 0) + ((a.shape || 'box') === (b.shape || 'box') ? 0.2 : 0) - Math.min(1, dist / 40);
+        if (ov < 0.05 && !(sameId && sameName)) s -= 1.5;           // not on top of each other: needs strong identity
+        if (s >= 1.2) cand.push({ i, j, s });
+      });
+    });
+    cand.sort((x, y) => y.s - x.s);
+    const usedA = new Set(), usedB = new Set(), pairs = [];
+    cand.forEach(c => { if (usedA.has(c.i) || usedB.has(c.j)) return; usedA.add(c.i); usedB.add(c.j);
+      const ch = changesOf(A[c.i], B[c.j]), geo = ch.some(x => GEO.has(x.k));
+      pairs.push({ ia: c.i, ib: c.j, status: geo ? 'changed' : ch.length ? 'meta' : 'same', changes: ch }); });
+    const a = (A || []).map(b => (keep(b) ? 'removed' : null)), b = (B || []).map(x => (keep(x) ? 'added' : null));
+    pairs.forEach(p => { a[p.ia] = p.status; b[p.ib] = p.status; });
+    const added = b.map((s, j) => (s === 'added' ? j : -1)).filter(j => j >= 0), removed = a.map((s, i) => (s === 'removed' ? i : -1)).filter(i => i >= 0);
+    const counts = { same: 0, changed: 0, meta: 0, added: added.length, removed: removed.length };
+    pairs.forEach(p => { counts[p.status]++; });
+    return { a, b, pairs, added, removed, counts };
+  }
+
+  const COLORS = { same: '#e5e7eb', changed: '#f97316', meta: '#facc15', added: '#22c55e', removed: '#ef4444' };
+  const LABELS = { same: 'بدون تغيير', changed: 'تغيّرت', meta: 'تغيّر الاسم/الوظيفة/المادة', added: 'جديدة', removed: 'انحذفت' };
+
+  return { compare, changesOf, iou, COLORS, LABELS };
 });
 
 </script>
@@ -14687,18 +14776,21 @@ function planSVG(){const P=MC3D_PLAN2D.build({site:state.site,items:planItems()}
 // swapped to that design) and its own camera + OrbitControls on its own overlay div, so zoom / orbit are per view;
 // «ربط الحركة» copies one view's camera to the others. View buttons / keys 1–5 reset every view. The right panel hides
 // while comparing. Editing is paused; Esc (even from a view's list) exits.
-const cmp={on:false,n:2,panes:[],link:false,_sync:false,inspWasOpen:false};
+const cmp={on:false,n:2,panes:[],link:false,_sync:false,inspWasOpen:false,diff:false,diffRef:null,diffCache:{}};
 function cmpRects(n,W,H){const cols=n===4?2:n,rows=n===4?2:1,pw=W/cols,ph=H/rows;return Array.from({length:n},(_,i)=>{const c=i%cols,r=Math.floor(i/cols);return {x:Math.round(W-(c+1)*pw),y:Math.round(r*ph),w:Math.round(pw),h:Math.round(ph)}})}
 function cmpDispose(sc){if(!sc)return;sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());if(o.isLight&&o.shadow&&o.shadow.map)o.shadow.map.dispose()})}
 function cmpState(name){return name===curName?state:(designs[name]?normState(clone(designs[name])):null)}
-function cmpBuild(name){const st=cmpState(name);if(!st)return null;const keep={state,sel,selSet};state=st;sel=-1;selSet=new Set();let sc,stats;
+function cmpBuild(name){const st=cmpState(name);if(!st)return null;const dv0=typeof cmpDiffView==='function'?cmpDiffView(name):null;// before the state swap below
+ const keep={state,sel,selSet};state=st;sel=-1;selSet=new Set();let sc,stats;
  try{sc=new THREE.Scene();sc.background=S.background&&S.background.isColor?S.background.clone():new THREE.Color('#eef1f4');
   const h2=new THREE.HemisphereLight();h2.copy(hemi);sc.add(h2);const s2=sun.clone();sc.add(s2);sc.add(s2.target);
   const w=st.site.w,d=st.site.d,m=Math.max(w,d);
   const pl=new THREE.Mesh(new THREE.BoxGeometry(w+m*.12,1.2,d+m*.12),new THREE.MeshLambertMaterial({color:'#cfd5dd'}));pl.position.y=-.62;pl.receiveShadow=true;sc.add(pl);
   const sp=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:'#f8fafc'}));sp.rotation.x=-Math.PI/2;sp.position.y=.02;sp.receiveShadow=true;sc.add(sp);
   const ol=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([x,z])=>new THREE.Vector3(x,.06,z))),new THREE.LineBasicMaterial({color:'#94a3b8'}));sc.add(ol);
-  st.blocks.forEach((b,i)=>{if(b.hidden)return;try{const [g]=makeBlock(b,i);sc.add(g)}catch(e){}});
+  const dv=dv0,am=anColorMap,ag=anGhost;if(dv){anColorMap=dv.col;anGhost=null}
+  try{st.blocks.forEach((b,i)=>{if(b.hidden)return;try{const [g]=makeBlock(b,i);sc.add(g)}catch(e){}})}finally{anColorMap=am;anGhost=ag}
+  if(dv)dv.ghosts.forEach(b=>{try{const [g]=makeBlock(b,-1);cmpGhost(g);sc.add(g)}catch(e){}});
   stats=computeStats(st)}
  finally{state=keep.state;sel=keep.sel;selSet=keep.selSet}
  return {name,sc,stats,main:!!st.main}}
@@ -14716,20 +14808,21 @@ function cmpLabel(i){const pn=cmp.panes[i],box=$('cmpOv').children[i];if(!box)re
  const names=Object.keys(designs);if(!names.includes(curName))names.unshift(curName);
  box.innerHTML=`<div class="cp-h"><select data-cp="${i}">${names.map(k=>`<option value="${k.replace(/"/g,'&quot;')}"${pn.name===k?' selected':''}>${(designs[k]&&designs[k].main)||(k===curName&&state.main)?'⭐ ':''}${k.replace(/</g,'&lt;')}</option>`).join('')}</select>`+
   (s?`<div class="cp-s">${L('المساحة الطابقية','GFA')} <b>${Math.round(s.gfa).toLocaleString('en')}</b> ${u2} · ${L('التغطية','Coverage')} <b>${(s.cov*100).toFixed(0)}%</b> · FAR <b>${s.far.toFixed(2)}</b><br>${L('أعلى ارتفاع','Max height')} <b>${s.hmax.toFixed(1)}</b> ${um} · ${L('الكتل','Masses')} <b>${s.n}</b></div>`:'')+
-  `<button class="sm cp-open" title="${L('اطلع من المقارنة وافتح هذا التصميم','Exit compare and open this design')}">✎ ${L('افتح للتعديل','Open to edit')}</button></div>`;
+  (typeof cmpDiffHtml==='function'?cmpDiffHtml(i):'')+`<button class="sm cp-open" title="${L('اطلع من المقارنة وافتح هذا التصميم','Exit compare and open this design')}">✎ ${L('افتح للتعديل','Open to edit')}</button></div>`;
  const head=box.querySelector('.cp-h');['pointerdown','wheel','contextmenu'].forEach(ev=>head.addEventListener(ev,e=>e.stopPropagation()));
- box.querySelector('select').onchange=e=>{const np=cmpBuild(e.target.value);e.target.blur();if(!np)return;cmpDispose(pn.sc);Object.assign(pn,{name:np.name,sc:np.sc,stats:np.stats,main:np.main});cmpLabel(i)};
+ box.querySelector('select').onchange=e=>{const np=cmpBuild(e.target.value);e.target.blur();if(!np)return;cmpDispose(pn.sc);Object.assign(pn,{name:np.name,sc:np.sc,stats:np.stats,main:np.main});cmpLabel(i);if(cmp.diff)cmpRebuildAll()};
  box.querySelector('.cp-open').onclick=()=>{const n=pn.name;closeSplit();if(n!==curName&&designs[n]){$('dsel').value=n;$('bOpen').click()}}}
 function cmpLayout(){const ov=$('cmpOv'),n=cmp.n;cmp.panes.forEach(p=>{if(p.ctl){p.ctl.dispose();p.ctl=null}});
  ov.style.gridTemplateColumns=`repeat(${n===4?2:n},1fr)`;ov.style.gridTemplateRows=n===4?'1fr 1fr':'1fr';
- ov.innerHTML=Array.from({length:n},()=>'<div class="cp"></div>').join('')+`<div id="cmpBar"><span>${L('عدد الشاشات','Views')}</span>${[2,3,4].map(k=>`<button class="sm${k===n?' on':''}" data-cn="${k}">${k}</button>`).join('')}<button class="sm${cmp.link?' on':''}" id="cmpLink" title="${L('حرّك وحدة فيتحركن كلهن بنفس الزاوية','Move one view and all follow')}">🔗 ${L('ربط الحركة','Link views')}</button><button class="sm" id="cmpX" title="${L('Esc للخروج · 1–5 للزوايا','Esc to exit · 1–5 views')}">✕ ${L('إنهاء','Exit')}</button></div>`;
+ ov.innerHTML=Array.from({length:n},()=>'<div class="cp"></div>').join('')+`<div id="cmpBar"><span>${L('عدد الشاشات','Views')}</span>${[2,3,4].map(k=>`<button class="sm${k===n?' on':''}" data-cn="${k}">${k}</button>`).join('')}<button class="sm${cmp.diff?' on':''}" id="cmpDiff" title="${L('لوّن الكتل حسب الفرق عن الشاشة الأولى','Colour masses by the difference from the first view')}">🎨 ${L('لوّن الفرق','Diff colours')}</button><button class="sm${cmp.link?' on':''}" id="cmpLink" title="${L('حرّك وحدة فيتحركن كلهن بنفس الزاوية','Move one view and all follow')}">🔗 ${L('ربط الحركة','Link views')}</button><button class="sm" id="cmpX" title="${L('Esc للخروج · 1–5 للزوايا','Esc to exit · 1–5 views')}">✕ ${L('إنهاء','Exit')}</button></div>`;
  ov.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>cmpSetN(+b.dataset.cn));$('cmpX').onclick=closeSplit;
+ $('cmpDiff').onclick=()=>{cmp.diff=!cmp.diff;cmpRebuildAll();flash(cmp.diff?L('🎨 أخضر جديد · أحمر محذوف · برتقالي متغيّر · رمادي نفسه — مقارنة مع الشاشة الأولى','🎨 Diff colours on'):L('رجعت الألوان الأصلية','Diff colours off'))};
  $('cmpLink').onclick=()=>{cmp.link=!cmp.link;tg('cmpLink',cmp.link);if(cmp.link&&cmp.panes[0])cmpLinkFrom(cmp.panes[0]);flash(cmp.link?L('الحركة مربوطة: كل الشاشات بنفس الزاوية','Views linked'):L('كل شاشة تتحرك لوحدها','Each view moves on its own'))};
  for(let i=0;i<n;i++)cmpLabel(i)}
 function cmpSetN(n){let names=Object.keys(designs);if(!names.includes(curName))names.unshift(curName);if(cmp.pref)names=cmp.pref.filter(k=>names.includes(k)).concat(names.filter(k=>!cmp.pref.includes(k)));n=Math.max(2,Math.min(4,n));
  while(cmp.panes.length<n){const used=new Set(cmp.panes.map(p=>p&&p.name));const nm=names.find(k=>!used.has(k))||names[cmp.panes.length%names.length];const p=cmpBuild(nm);if(!p)break;cmp.panes.push(p)}
- while(cmp.panes.length>n){const p=cmp.panes.pop();if(p){if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)}}cmp.n=n;cmpLayout();view('iso',0)}
-function openSplit(pref){cmp.pref=Array.isArray(pref)?pref:null;const names=Object.keys(designs).filter(k=>k!==curName);if(!names.length)return flash(L('تحتاج تصميمين محفوظين على الأقل للمقارنة','Save at least two designs to compare'));
+ while(cmp.panes.length>n){const p=cmp.panes.pop();if(p){if(p.ctl)p.ctl.dispose();cmpDispose(p.sc)}}cmp.n=n;if(cmp.diff)cmpRebuildAll();cmpLayout();view('iso',0)}
+function openSplit(pref){cmp.pref=Array.isArray(pref)?pref:null;cmp.diff=false;cmp.diffCache={};const names=Object.keys(designs).filter(k=>k!==curName);if(!names.length)return flash(L('تحتاج تصميمين محفوظين على الأقل للمقارنة','Save at least two designs to compare'));
  if(typeof setTool==='function')setTool('select');clearSel();refresh();designs[curName]=clone(state);
  cmp.on=true;cmp.panes=[];tg('tCmp',true);['names','pins','lab'].forEach(id=>{const e=$(id);if(e)e.style.visibility='hidden'});
  // full screen: hide the right panel while comparing, bring it back on exit
@@ -14899,7 +14992,7 @@ $('bSolOpt').onclick=async()=>{if(soBusy||!window.MC3D_SOLAROPT)return;
    if(typeof cloudSoon==='function')cloudSoon();
    html+=`<div style="margin-top:6px">${L('انحفظ تصميم جديد:','Saved as:')} <b>${nm.replace(/</g,'&lt;')}</b></div><button class="sm pri2" id="soCmp" style="margin-top:4px">${L('قارن قبل / بعد','Compare before / after')}</button>`;
    $('soInfo').innerHTML=html;$('soInfo').style.display='block';
-   const go=()=>{if(cmp.on)closeSplit();openSplit([curName,nm])};$('soCmp').onclick=go;go();
+   const go=()=>{if(cmp.on)closeSplit();openSplit([curName,nm]);cmp.diff=true;cmpRebuildAll()};$('soCmp').onclick=go;go();
    flash(L(`☀ قلّ شمس الصيف على الواجهات ${red.toFixed(1)}% — انحفظ «${nm}» وانفتحت المقارنة`,`☀ Summer wall sun −${red.toFixed(1)}% — saved "${nm}"`))
   }else{$('soInfo').innerHTML=html;$('soInfo').style.display='block';flash(L('ما لكيت تحسين يستاهل','No worthwhile improvement'))}
  }catch(e){console.error(e);flash(L('صار خطأ بالتحسين','Optimiser error'))}
@@ -17233,4 +17326,27 @@ $('bIsovist').onclick=()=>{vwIso=!vwIso;if(!vwIso)vwPt=null;vwBuild();if(vwIso)f
 ['vwTgtOn','vwTgt'].forEach(id=>$(id).addEventListener('change',()=>{if(vwOn)vwBuild()}));
 R.domElement.addEventListener('pointerdown',e=>{if(!vwIso||e.button!==0||cmp.on)return;const p=gpt(e);if(!p)return;if(Math.abs(p.x)>state.site.w/2+60||Math.abs(p.z)>state.site.d/2+60)return;
  e.stopImmediatePropagation();e.preventDefault();vwPt={x:p.x,z:p.z};vwBuild()},true);
+
+// ================= VERSION DIFF COLOURING (compare bar «🎨 لوّن الفرق») =================
+// diff-logic.js matches the masses of every view with the first view (the "before") and colours them: green new,
+// red removed (and a red ghost in the later view), orange changed, yellow re-labelled, grey unchanged. Each later view
+// lists what changed and the change in floor area / height.
+function cmpDiffData(name){if(!cmp.diff||!window.MC3D_DIFF||!cmp.diffRef)return null;const ref=cmpState(cmp.diffRef),st=cmpState(name);if(!ref||!st)return null;
+ if(name===cmp.diffRef){const others=cmp.panes.filter(p=>p&&p.name!==name).map(p=>cmpState(p.name)).filter(Boolean);const o=others[0];if(!o)return null;
+  const R=MC3D_DIFF.compare(ref.blocks,o.blocks),col={};R.a.forEach((s,i)=>{if(s)col[i]=MC3D_DIFF.COLORS[s]});return {role:'before',R,col,ghosts:[]}}
+ const R=MC3D_DIFF.compare(ref.blocks,st.blocks),col={};R.b.forEach((s,j)=>{if(s)col[j]=MC3D_DIFF.COLORS[s]});return {role:'after',R,col,ghosts:R.removed.map(i=>ref.blocks[i]),ref}}
+function cmpDiffView(name){const d=cmpDiffData(name);if(d)cmp.diffCache[name]=d;return d}
+function cmpGhost(g){g.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicMaterial({color:'#ef4444',transparent:true,opacity:.22,depthWrite:false});else if(o.isLine||o.isLineSegments)o.material=new THREE.LineBasicMaterial({color:'#dc2626'})})}
+function cmpRebuildAll(){cmp.diffCache={};cmp.diffRef=cmp.panes[0]&&cmp.panes[0].name;cmp.panes.forEach((pn,i)=>{if(!pn)return;const np=cmpBuild(pn.name);if(!np)return;cmpDispose(pn.sc);Object.assign(pn,{sc:np.sc,stats:np.stats,main:np.main});cmpLabel(i)});
+ const b=$('cmpDiff');if(b)b.classList.toggle('on',!!cmp.diff);cmpDiffLegend()}
+function cmpDiffLegend(){let lg=$('cmpLeg');if(!cmp.diff){if(lg)lg.remove();return}if(!lg){lg=document.createElement('div');lg.id='cmpLeg';$('cmpOv').appendChild(lg)}
+ lg.innerHTML=['added','removed','changed','meta','same'].map(k=>`<span><i style="background:${MC3D_DIFF.COLORS[k]}"></i>${MC3D_DIFF.LABELS[k]}</span>`).join('')+`<span class="hint">${L('المقارنة مع الشاشة الأولى','compared with the first view')}</span>`}
+function cmpDiffHtml(i){const pn=cmp.panes[i];if(!cmp.diff||!pn)return'';const d=cmp.diffCache[pn.name];if(!d)return'';const c=d.R.counts;
+ if(d.role==='before')return `<div class="cp-d"><b>${L('قبل','Before')}</b> · ${L('الأحمر انحذف بعدين','red = removed later')}</div>`;
+ const r=cmp.panes[0]&&cmp.panes[0].stats,s=pn.stats,dg=r&&s?Math.round(s.gfa-r.gfa):0,dh=r&&s?(s.hmax-r.hmax):0,sg=v=>(v>0?'+':'')+v;
+ const chips=[['added',c.added],['removed',c.removed],['changed',c.changed],['meta',c.meta]].filter(x=>x[1]).map(([k,n])=>`<span class="cp-chip" style="--c:${MC3D_DIFF.COLORS[k]}">${n} ${MC3D_DIFF.LABELS[k]}</span>`).join('')||`<span class="cp-chip" style="--c:#e5e7eb">${L('نفس التصميم','identical')}</span>`;
+ const st=cmpState(pn.name),nm=(B,k)=>(B[k]&&B[k].name)||('#'+(k+1));
+ const lines=d.R.added.map(j=>`🟩 ${nm(st.blocks,j)}`).concat(d.R.removed.map(k=>`🟥 ${nm(d.ref.blocks,k)}`),d.R.pairs.filter(p=>p.status!=='same').map(p=>`${p.status==='changed'?'🟧':'🟨'} ${nm(st.blocks,p.ib)}: ${p.changes.map(x=>x.text).join('، ')}`));
+ return `<div class="cp-d">${chips}<div>${L('المساحة','GFA')} <b>${sg(dg).toLocaleString('en')}</b> ${L('م²','m²')} · ${L('أعلى ارتفاع','max h')} <b>${sg(+dh.toFixed(1))}</b> ${L('م','m')}</div>`+
+  (lines.length?`<details><summary>${L('التفاصيل','Details')} (${lines.length})</summary><div class="cp-dl">${lines.map(t=>`<div>${t.replace(/</g,'&lt;')}</div>`).join('')}</div></details>`:'')+'</div>'}
 </script></body></html>
