@@ -2457,12 +2457,6 @@ body.cmp-on #toolRail{display:none}
 .pad-wrap canvas{display:block;touch-action:none}
 .pad-tags{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--acc-line);border-radius:6px;background:var(--acc-soft)}
 .pad-tags input{border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
-/* zones: required relations checklist */
-.an-rel{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:11.5px;background:#fff}
-.an-rel-h{font-weight:600;margin-bottom:4px}
-.an-rel-r{display:grid;grid-template-columns:14px 1fr auto;gap:6px;padding:2px 0;color:var(--ink-2)}
-.an-rel-r span:first-child{color:#16a34a;font-weight:700}
-.an-rel-r.miss span:first-child,.an-rel-r.miss{color:#b91c1c}
 </style>
 </head>
 <body>
@@ -4131,42 +4125,42 @@ body.cmp-on #toolRail{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="form-ops-logic.js?v=1796083454"></script>
-<script src="context-logic.js?v=1796083454"></script>
-<script src="wind-logic.js?v=1796083454"></script>
-<script src="plan2d-logic.js?v=1796083454"></script>
-<script src="sketch-logic.js?v=1796083454"></script>
-<script src="sketch-image-logic.js?v=1796083454"></script>
-<script src="areas-logic.js?v=1796083454"></script>
-<script src="shadow-heatmap-logic.js?v=1796083454"></script>
-<script src="solar-opt-logic.js?v=1796083454"></script>
-<script src="explode-logic.js?v=1796083454"></script>
-<script src="hand-render-logic.js?v=1796083454"></script>
-<script src="ai-render-logic.js?v=1796083454"></script>
-<script src="night-logic.js?v=1796083454"></script>
-<script src="ar-logic.js?v=1796083454"></script>
-<script src="laser-logic.js?v=1796083454"></script>
-<script src="stl-logic.js?v=1796083454"></script>
-<script src="critic-logic.js?v=1796083454"></script>
-<script src="crowd-logic.js?v=1796083454"></script>
-<script src="view-logic.js?v=1796083454"></script>
-<script src="diff-logic.js?v=1796083454"></script>
-<script src="pres-logic.js?v=1796083454"></script>
-<script src="pad-logic.js?v=1796083454"></script>
-<script src="section-logic.js?v=1796083454"></script>
-<script src="site-logic.js?v=1796083454"></script>
-<script src="facade-logic.js?v=1796083454"></script>
-<script src="mass-logic.js?v=1796083454"></script>
-<script src="analysis-studio-logic.js?v=1796083454"></script>
-<script src="code-check-logic.js?v=1796083454"></script>
-<script src="massing-anim-logic.js?v=1796083454"></script>
-<script src="spatial-program-logic.js?v=1796083454"></script>
-<script src="snap-guides-logic.js?v=1796083454"></script>
-<script src="i18n.js?v=1796083454"></script>
-<script src="occupancy-chart.js?v=1796083454"></script>
-<script src="unsaved-logic.js?v=1796083454"></script>
+<script src="form-ops-logic.js?v=1795857079"></script>
+<script src="context-logic.js?v=1795857079"></script>
+<script src="wind-logic.js?v=1795857079"></script>
+<script src="plan2d-logic.js?v=1795857079"></script>
+<script src="sketch-logic.js?v=1795857079"></script>
+<script src="sketch-image-logic.js?v=1795857079"></script>
+<script src="areas-logic.js?v=1795857079"></script>
+<script src="shadow-heatmap-logic.js?v=1795857079"></script>
+<script src="solar-opt-logic.js?v=1795857079"></script>
+<script src="explode-logic.js?v=1795857079"></script>
+<script src="hand-render-logic.js?v=1795857079"></script>
+<script src="ai-render-logic.js?v=1795857079"></script>
+<script src="night-logic.js?v=1795857079"></script>
+<script src="ar-logic.js?v=1795857079"></script>
+<script src="laser-logic.js?v=1795857079"></script>
+<script src="stl-logic.js?v=1795857079"></script>
+<script src="critic-logic.js?v=1795857079"></script>
+<script src="crowd-logic.js?v=1795857079"></script>
+<script src="view-logic.js?v=1795857079"></script>
+<script src="diff-logic.js?v=1795857079"></script>
+<script src="pres-logic.js?v=1795857079"></script>
+<script src="pad-logic.js?v=1795857079"></script>
+<script src="section-logic.js?v=1795857079"></script>
+<script src="site-logic.js?v=1795857079"></script>
+<script src="facade-logic.js?v=1795857079"></script>
+<script src="mass-logic.js?v=1795857079"></script>
+<script src="analysis-studio-logic.js?v=1795857079"></script>
+<script src="code-check-logic.js?v=1795857079"></script>
+<script src="massing-anim-logic.js?v=1795857079"></script>
+<script src="spatial-program-logic.js?v=1795857079"></script>
+<script src="snap-guides-logic.js?v=1795857079"></script>
+<script src="i18n.js?v=1795857079"></script>
+<script src="occupancy-chart.js?v=1795857079"></script>
+<script src="unsaved-logic.js?v=1795857079"></script>
 <script>
-(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1796083454';document.body.appendChild(s)}
+(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795857079';document.body.appendChild(s)}
 if(!q)return go();var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#0f172a;z-index:99;font:600 16px "IBM Plex Sans Arabic",Tajawal,sans-serif';ov.textContent=(window.L?L('جارٍ فتح التصميم…','Opening design…'):'جارٍ فتح التصميم…');document.body.appendChild(ov);
 fetch('https://kwoftzpxtytcgahsgjro.supabase.co/rest/v1/reviews?select=*&id=eq.'+encodeURIComponent(q),{headers:{apikey:'sb_publishable_YHx-GmgyEdNhCqhf98Ds2w_oCZAMMDp'}}).then(function(r){return r.json()}).then(function(j){if(j&&j[0])window.MC3D_REVIEW={name:j[0].name,st:j[0].st,key:q,remote:true};else alert((window.L?L('هذا الرابط غير صالح — يُرجى التحقق من الرابط','Invalid review link — please check the URL'):'هذا الرابط غير صالح — يُرجى التحقق من الرابط'))}).catch(function(){alert((window.L?L('تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت','Unable to open design — check your internet connection'):'تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت'))}).then(function(){ov.remove();go()})})();
 </script>

@@ -692,70 +692,6 @@
     adm: 5
   };
 
-  // programme adjacency matrix for a medical educational & training centre (strong / medium / weak / none)
-  const REL = {
-    'circ|main': 'strong', 'circ|pub': 'strong', 'circ|spec': 'strong', 'circ|outdoor': 'strong', 'adm|circ': 'medium',
-    'main|pub': 'strong', 'outdoor|pub': 'strong', 'main|spec': 'strong',
-    'adm|pub': 'medium', 'main|outdoor': 'medium', 'adm|main': 'medium',
-    'pub|spec': 'weak', 'outdoor|spec': 'weak', 'adm|spec': 'weak', 'adm|outdoor': 'weak'
-  };
-  const KNOWN = ['pub', 'circ', 'main', 'spec', 'adm', 'outdoor'];
-  function requiredRelation(a, b) {
-    if (a === b || a === '' || b === '') return 'none';
-    const k = a < b ? a + '|' + b : b + '|' + a;
-    if (REL[k]) return REL[k];
-    if (!KNOWN.includes(a) || !KNOWN.includes(b)) return a === 'circ' || b === 'circ' ? 'medium' : 'weak';   // user-added functions
-    return 'none';
-  }
-  // zoning envelopes (the heaviest lines of a bubble diagram): which functions belong to which zone
-  const ZONE_GROUPS = [
-    { id: 'public', ar: 'النطاق العام', en: 'Public zone', fns: ['pub', 'outdoor'] },
-    { id: 'edu', ar: 'النطاق التعليمي والتدريبي', en: 'Teaching & training zone', fns: ['main', 'spec'] },
-    { id: 'admin', ar: 'النطاق الإداري والخدمي', en: 'Admin & service zone', fns: ['adm'] }
-  ];
-  /**
-   * "ideal" bubble layout: springs pull related zones together (strong closest), every pair repels, and a privacy
-   * gradient sends public zones to the entrance side (bottom) and private ones to the back (top); circulation sits in the middle.
-   */
-  function layoutIdeal(zones, zl, W, H) {
-    if (!zones.length) return [];
-    const maxArea = Math.max(1, ...zones.map(z => z.area)), pad = 30;
-    const P = zones.map((z, k) => {
-      const r = Math.max(14, Math.min(26, 12 + Math.sqrt(z.area / maxArea) * 14));
-      const ty = H - pad - ((Math.min(5, z.privacy) - 1) / 4) * (H - 2 * pad);
-      return Object.assign({}, z, { br: r, bx: W / 2 + ((k % 3) - 1) * 40 + (k * 13 % 7), by: ty, ty });
-    });
-    const at = {}; P.forEach((p, i) => { at[p.fn] = i; });
-    const K = { strong: [0.09, 10], medium: [0.04, 30], weak: [0.012, 58] };
-    for (let it = 0; it < 420; it++) {
-      const F = P.map(() => [0, 0]);
-      zl.forEach(l => {
-        const a = at[l.fnA], b = at[l.fnB]; if (a === undefined || b === undefined || !K[l.required]) return;
-        const A = P[a], B = P[b], dx = B.bx - A.bx, dy = B.by - A.by, d = Math.hypot(dx, dy) || 0.01, k = K[l.required][0], gap = K[l.required][1];
-        const f = k * (d - (A.br + B.br + gap));
-        F[a][0] += f * dx / d; F[a][1] += f * dy / d; F[b][0] -= f * dx / d; F[b][1] -= f * dy / d;
-      });
-      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-        const A = P[i], B = P[j], dx = B.bx - A.bx, dy = B.by - A.by, d = Math.hypot(dx, dy) || 0.01, min = A.br + B.br + 12;
-        const f = (d < min ? (min - d) * 0.5 : 0) + 60 / (d * d);
-        F[i][0] -= f * dx / d; F[i][1] -= f * dy / d; F[j][0] += f * dx / d; F[j][1] += f * dy / d;
-      }
-      const cool = 1 - it / 480;
-      P.forEach((p, i) => {
-        F[i][1] += (p.ty - p.by) * 0.035; F[i][0] += (W / 2 - p.bx) * (p.fn === 'circ' ? 0.03 : 0.004);
-        p.bx += Math.max(-6, Math.min(6, F[i][0])) * cool; p.by += Math.max(-6, Math.min(6, F[i][1])) * cool;
-        p.bx = Math.max(p.br + 10, Math.min(W - p.br - 10, p.bx)); p.by = Math.max(p.br + 12, Math.min(H - p.br - 22, p.by));
-      });
-    }
-    // final overlap clean-up
-    for (let it = 0; it < 60; it++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-      const A = P[i], B = P[j], dx = B.bx - A.bx, dy = B.by - A.by, d = Math.hypot(dx, dy) || 0.01, min = A.br + B.br + 8;
-      if (d < min) { const m = (min - d) / 2; A.bx -= m * dx / d; A.by -= m * dy / d; B.bx += m * dx / d; B.by += m * dy / d; }
-    }
-    P.forEach(p => { p.bx = Math.max(p.br + 6, Math.min(W - p.br - 6, p.bx)); p.by = Math.max(p.br + 6, Math.min(H - p.br - 16, p.by)); delete p.ty; });
-    return P;
-  }
-
   function computeZoningAndBubbles({ blocks, fh }) {
     const list = Array.isArray(blocks) ? blocks : [];
     const floorH = Math.max(1, Number(fh) || 4);
@@ -815,34 +751,27 @@
           links.push({ a: A.idx, b: B.idx, strength: 'strong', dist: +effectiveDist.toFixed(1) });
         } else if (effectiveDist <= 16) {
           links.push({ a: A.idx, b: B.idx, strength: 'medium', dist: +effectiveDist.toFixed(1) });
-        } else if (effectiveDist <= 30) {
-          links.push({ a: A.idx, b: B.idx, strength: 'weak', dist: +effectiveDist.toFixed(1) });
         }
       }
     }
 
-    // Zone-level links: the relation the programme REQUIRES (adjacency matrix) and the one the design ACHIEVES
-    // (closest block pair between the two zones). Lines: strong = direct / essential, medium = desirable, weak = optional.
-    const RANK = { none: 0, weak: 1, medium: 2, strong: 3 };
-    const zoneActual = new Map();
+    // Zone-level links aggregated from block links
+    const zoneLinkMap = new Map();
     const nodeByIdx = {};
     nodes.forEach(n => { nodeByIdx[n.idx] = n; });
     links.forEach(l => {
-      const aFn = nodeByIdx[l.a].fn, bFn = nodeByIdx[l.b].fn;
+      const aFn = nodeByIdx[l.a].fn;
+      const bFn = nodeByIdx[l.b].fn;
       if (aFn === bFn) return;
-      const key = aFn < bFn ? aFn + '|' + bFn : bFn + '|' + aFn, cur = zoneActual.get(key);
-      if (!cur || RANK[l.strength] > RANK[cur.strength]) zoneActual.set(key, { strength: l.strength, count: (cur ? cur.count : 0) + 1 });
-      else cur.count += 1;
+      const pair = aFn < bFn ? [aFn, bFn] : [bFn, aFn];
+      const key = pair[0] + '|' + pair[1];
+      const cur = zoneLinkMap.get(key);
+      if (!cur || (l.strength === 'strong' && cur.strength !== 'strong')) {
+        zoneLinkMap.set(key, { fnA: pair[0], fnB: pair[1], strength: l.strength, count: (cur ? cur.count : 0) + 1 });
+      } else {
+        cur.count += 1;
+      }
     });
-    const fnsPresent = Object.keys(zoneBuckets).filter(f => f !== '');
-    const zoneLinkList = [];
-    for (let a = 0; a < fnsPresent.length; a++) for (let b = a + 1; b < fnsPresent.length; b++) {
-      const fa = fnsPresent[a] < fnsPresent[b] ? fnsPresent[a] : fnsPresent[b], fb = fa === fnsPresent[a] ? fnsPresent[b] : fnsPresent[a];
-      const required = requiredRelation(fa, fb), act = zoneActual.get(fa + '|' + fb), actual = act ? act.strength : 'none';
-      if (required === 'none' && actual === 'none') continue;
-      zoneLinkList.push({ fnA: fa, fnB: fb, strength: required !== 'none' ? required : actual, required, actual, count: act ? act.count : 0,
-        met: RANK[actual] >= RANK[required] - (required === 'weak' ? 1 : 0) });
-    }
 
     // Layout 2D SVG bubble positions (preserving plan orientation + non-overlap relaxation)
     function layoutBubbles(rawBubbles, viewW, viewH) {
@@ -910,15 +839,13 @@
     })).sort((a, b) => a.privacy - b.privacy || b.area - a.area);
 
     const bubblesByMass = layoutBubbles(nodes, 264, 194);
-    const bubblesByZone = layoutIdeal(zones.filter(z => z.fn !== ''), zoneLinkList, 264, 194);
+    const bubblesByZone = layoutBubbles(zones, 264, 194);
 
     return {
       nodes,
       zones,
       links,
-      zoneLinks: zoneLinkList,
-      zoneGroups: ZONE_GROUPS,
-      unmetStrong: zoneLinkList.filter(l => l.required === 'strong' && !l.met),
+      zoneLinks: [...zoneLinkMap.values()],
       bubblesByMass,
       bubblesByZone,
       totalArchArea: Math.round(totalArchArea),
@@ -1246,7 +1173,6 @@
     computeWindAnalysis,
     computeNoiseAnalysis,
     computeZoningAndBubbles,
-    requiredRelation,
     computeMorphologyEvolution
   };
 });

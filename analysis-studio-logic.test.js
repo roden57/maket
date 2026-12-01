@@ -151,34 +151,3 @@ test('circulation: user-chosen entrance, gathering point and service entrance ov
   const auto = computeCirculation({ blocks, site: { w: 100, d: 100 }, opts: { entry: ['x', 1], hub: null } });
   assert.deepEqual(auto.custom, { entry: false, hub: false, service: false });
 });
-
-test('zones: programme relations in three strengths, met or not by the design, ideal layout by privacy', () => {
-  assert.equal(ANALYSIS.requiredRelation('pub', 'main'), 'strong');
-  assert.equal(ANALYSIS.requiredRelation('main', 'pub'), 'strong');
-  assert.equal(ANALYSIS.requiredRelation('adm', 'pub'), 'medium');
-  assert.equal(ANALYSIS.requiredRelation('pub', 'spec'), 'weak');
-  assert.equal(ANALYSIS.requiredRelation('pub', ''), 'none');
-  assert.equal(ANALYSIS.requiredRelation('cafe', 'circ'), 'medium');
-  const blocks = [
-    { name: 'Plaza', mat: 'paving', x: 0, z: 40, w: 30, d: 10, f: 1 },
-    { name: 'Lobby', shape: 'box', mat: 'white', fn: 'pub', x: 0, z: 28, w: 24, d: 12, f: 2 },
-    { name: 'Spine', shape: 'box', mat: 'joint', fn: 'circ', x: 0, z: 16, w: 8, d: 12, f: 2 },
-    { name: 'Halls', shape: 'box', mat: 'white', fn: 'main', x: -16, z: 6, w: 22, d: 16, f: 3 },
-    { name: 'Sim', shape: 'box', mat: 'white', fn: 'spec', x: 16, z: 6, w: 22, d: 16, f: 3 },
-    { name: 'Admin', shape: 'box', mat: 'white', fn: 'adm', x: 70, z: -40, w: 14, d: 10, f: 2 }
-  ];
-  const r = ANALYSIS.computeZoningAndBubbles({ blocks, fh: 4 });
-  const L = (a, b) => r.zoneLinks.find(l => (l.fnA === a && l.fnB === b) || (l.fnA === b && l.fnB === a));
-  assert.equal(L('main', 'pub').required, 'strong');
-  assert.ok(['strong', 'medium', 'weak'].includes(L('main', 'spec').actual));
-  assert.equal(L('adm', 'circ').met, false, 'admin is far from the spine');
-  assert.ok(r.links.some(l => l.strength === 'weak') || r.links.every(l => l.strength !== 'weak'));
-  assert.ok(Array.isArray(r.unmetStrong) && r.zoneGroups.length === 3);
-  const B = f => r.bubblesByZone.find(b => b.fn === f);
-  assert.ok(B('pub').by > B('adm').by, 'public sits at the entrance side (lower), admin at the back');
-  assert.ok(Math.abs(B('circ').bx - 132) < 70, 'circulation stays near the middle');
-  for (let i = 0; i < r.bubblesByZone.length; i++) for (let j = i + 1; j < r.bubblesByZone.length; j++) {
-    const a = r.bubblesByZone[i], b = r.bubblesByZone[j];
-    assert.ok(Math.hypot(a.bx - b.bx, a.by - b.by) >= (a.br + b.br) * 0.95);
-  }
-});
