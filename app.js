@@ -3277,26 +3277,49 @@ function anRenderEnv(){
 
 // ----- zones & bubble diagram -----
 const AN_PRIV=p=>({1:L('عام','Public'),2:L('انتقالي','Transitional'),3:L('شبه خاص','Semi-private'),4:L('خاص','Private'),5:L('مقيّد','Restricted')})[p]||'';
+// block diagram: keep each block's three most important links (strongest, then closest) so it stays readable
+function anMassLinks(links){const R={strong:3,medium:2,weak:1},n={},out=[];links.slice().sort((x,y)=>R[y.strength]-R[x.strength]||x.dist-y.dist).forEach(l=>{if((n[l.a]||0)<3||(n[l.b]||0)<3){out.push(l);n[l.a]=(n[l.a]||0)+1;n[l.b]=(n[l.b]||0)+1}});return out}
 function anBubbleSvg(res){
  const svg=$('anBubbleSvg');if(!svg)return;
  const byZ=AN.zb==='zones',bubs=byZ?res.bubblesByZone:res.bubblesByMass;
- if(!bubs.length){svg.innerHTML=`<text x="132" y="97" text-anchor="middle" font-size="10" fill="#94a3b8">${L('لا توجد كتل لرسم المخطط','No blocks to diagram')}</text>`;return}
+ if(!bubs.length){svg.innerHTML=`<text x="132" y="97" text-anchor="middle" font-size="10" fill="#94a3b8">${L(byZ?'حدد وظائف الكتل حتى تطلع الزونات':'لا توجد كتل لرسم المخطط',byZ?'Assign block functions to see the zones':'No blocks to diagram')}</text>`;return}
  const key=b=>byZ?b.fn:b.idx,map={};bubs.forEach(b=>{map[key(b)]=b});
- const links=(byZ?res.zoneLinks.map(l=>[map[l.fnA],map[l.fnB],l.strength]):res.links.map(l=>[map[l.a],map[l.b],l.strength])).filter(l=>l[0]&&l[1]);
+ const links=(byZ?res.zoneLinks.map(l=>({a:map[l.fnA],b:map[l.fnB],st:l.required!=='none'?l.required:l.actual,miss:l.required==='strong'&&!l.met,extra:l.required==='none'})):anMassLinks(res.links).map(l=>({a:map[l.a],b:map[l.b],st:l.strength}))).filter(l=>l.a&&l.b);
  let o='';
- links.forEach(([a,b,st])=>{const strong=st==='strong';o+=`<line x1="${a.bx.toFixed(1)}" y1="${a.by.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" stroke="${strong?'#334155':'#94a3b8'}" stroke-width="${strong?2.2:1}" ${strong?'':'stroke-dasharray="3 2"'} stroke-linecap="round"/>`});
- bubs.forEach(b=>{
-  const idxs=byZ?b.indices:[b.idx],on=idxs.some(i=>selSet.has(i));
-  const nm=byZ?anFnName(b.fn):anShort(b.name,12);
-  const sub=byZ?`${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}`:'';
-  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)} · ${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}</title>
-  <circle cx="${b.bx.toFixed(1)}" cy="${b.by.toFixed(1)}" r="${b.br.toFixed(1)}" fill="${anFnCol(b.fn)}" fill-opacity=".82" stroke="${on?'#ff8f00':'#fff'}" stroke-width="${on?2.4:1.4}"/>
-  <text x="${b.bx.toFixed(1)}" y="${(b.by+(sub?-1:2.6)).toFixed(1)}" text-anchor="middle" font-size="${byZ?7.6:6.6}" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="2.2" paint-order="stroke">${anEsc(nm)}</text>
-  ${sub?`<text x="${b.bx.toFixed(1)}" y="${(b.by+8).toFixed(1)}" text-anchor="middle" font-size="6.4" fill="#0f172a" stroke="#fff" stroke-width="2" paint-order="stroke" font-family="var(--font-mono)">${sub}</text>`:''}</g>`;
- });
- o+=`<g font-size="6.4" fill="#475569"><line x1="8" y1="186" x2="22" y2="186" stroke="#334155" stroke-width="2.2"/><text x="25" y="188.3">${L('اتصال مباشر','Direct link')}</text><line x1="78" y1="186" x2="92" y2="186" stroke="#94a3b8" stroke-dasharray="3 2"/><text x="95" y="188.3">${L('قريب','Near')}</text></g>`;
+ // zoning envelopes: hull around the bubbles of each zone (the heaviest, dashed lines)
+ if(byZ&&res.zoneGroups){const GC={public:'#0d9488',edu:'#2563eb',admin:'#64748b'};
+  res.zoneGroups.forEach(g=>{const B=bubs.filter(b=>g.fns.includes(b.fn));if(!B.length)return;const pts=[];
+   B.forEach(b=>{for(let k=0;k<24;k++){const a=k/24*Math.PI*2;pts.push([b.bx+Math.cos(a)*(b.br+7),b.by+Math.sin(a)*(b.br+7)])}});
+   const S=pts.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+   S.forEach(p=>{while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)});for(let i=S.length-1;i>=0;i--){const p=S[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+   const H=lo.slice(0,-1).concat(up.slice(0,-1)),c=GC[g.id]||'#94a3b8',gx=B.reduce((s,b)=>s+b.bx,0)/B.length,gy=B.reduce((s,b)=>s+b.by,0)/B.length,ax=bubs.reduce((s,b)=>s+b.bx,0)/bubs.length,ay=bubs.reduce((s,b)=>s+b.by,0)/bubs.length,sc=p=>(p[0]-ax)*(gx-ax)+(p[1]-ay)*(gy-ay)-p[1]*.01,top=H.reduce((m,p)=>sc(p)>sc(m)?p:m,H[0]),below=top[1]>gy;
+   o+=`<path d="M${H.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')} Z" fill="${c}" fill-opacity=".06" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+   o+=`<text x="${Math.max(30,Math.min(234,top[0])).toFixed(1)}" y="${Math.max(7,Math.min(178,top[1]+(below?7:-2.5))).toFixed(1)}" text-anchor="middle" font-size="6.2" font-weight="700" fill="${c}" stroke="#fff" stroke-width="2" paint-order="stroke">${anEsc(L(g.ar,g.en))}</text>`})}
+ // relations: strong = double line, medium = single line, weak = dashed; a required strong relation the design misses is red with ✕
+ links.forEach(({a,b,st,miss,extra})=>{const dx=b.bx-a.bx,dy=b.by-a.by,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,x1=a.bx+ux*a.br,y1=a.by+uy*a.br,x2=b.bx-ux*b.br,y2=b.by-uy*b.br,col=miss?'#dc2626':extra?'#94a3b8':'#334155';
+  if(st==='strong'){const nx=-uy*1.4,ny=ux*1.4;[[nx,ny],[-nx,-ny]].forEach(([ox,oy])=>{o+=`<line x1="${(x1+ox).toFixed(1)}" y1="${(y1+oy).toFixed(1)}" x2="${(x2+ox).toFixed(1)}" y2="${(y2+oy).toFixed(1)}" stroke="${col}" stroke-width="1.1" stroke-linecap="round"/>`})}
+  else if(st==='medium')o+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="1.1" stroke-linecap="round"/>`;
+  else o+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width=".9" stroke-dasharray="2.5 2.2" stroke-linecap="round"/>`;
+  if(miss){const mx=(x1+x2)/2,my=(y1+y2)/2;o+=`<g stroke="#dc2626" stroke-width="1.4" stroke-linecap="round"><line x1="${mx-2.6}" y1="${my-2.6}" x2="${mx+2.6}" y2="${my+2.6}"/><line x1="${mx-2.6}" y1="${my+2.6}" x2="${mx+2.6}" y2="${my-2.6}"/></g>`}});
+ // bubbles: names only
+ bubs.forEach(b=>{const idxs=byZ?b.indices:[b.idx],on=idxs.some(i=>selSet.has(i)),nm=byZ?anFnName(b.fn):anShort(b.name,24);
+  const words=String(nm).split(' '),two=words.length>1&&(byZ?words.length>2:String(nm).length>11)?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[nm];
+  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)}</title>
+  <circle cx="${b.bx.toFixed(1)}" cy="${b.by.toFixed(1)}" r="${b.br.toFixed(1)}" fill="${anFnCol(b.fn)}" fill-opacity=".8" stroke="${on?'#ff8f00':'#fff'}" stroke-width="${on?2.4:1.4}"/>
+  ${two.map((t,k)=>`<text x="${b.bx.toFixed(1)}" y="${(b.by+2.6+(k-(two.length-1)/2)*8).toFixed(1)}" text-anchor="middle" font-size="${byZ?7.2:6.6}" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="2.2" paint-order="stroke">${anEsc(t)}</text>`).join('')}</g>`});
+ // entrances (ideal diagram): main entrance into the public zone, service entrance into admin
+ if(byZ){const pubB=map.pub||map.outdoor,admB=map.adm;
+  if(pubB)o+=`<g fill="#0f172a"><path d="M${pubB.bx.toFixed(1)} ${(pubB.by+pubB.br+2).toFixed(1)} l-3.5 6 h7 z"/><text x="${pubB.bx.toFixed(1)}" y="${Math.min(178,pubB.by+pubB.br+15).toFixed(1)}" text-anchor="middle" font-size="6" font-weight="700" stroke="#fff" stroke-width="2" paint-order="stroke">${L('المدخل الرئيسي','Main entrance')}</text></g>`;
+  if(admB){const left=admB.bx<132,x=left?admB.bx-admB.br-2:admB.bx+admB.br+2;o+=`<g fill="#64748b"><path d="M${x.toFixed(1)} ${admB.by.toFixed(1)} l${left?-6:6} -3.5 v7 z"/><text x="${(left?x-8:x+8).toFixed(1)}" y="${(admB.by+11).toFixed(1)}" direction="ltr" text-anchor="${left?'end':'start'}" font-size="5.6" stroke="#fff" stroke-width="2" paint-order="stroke">${L('مدخل الخدمة','Service entry')}</text></g>`}}
+ // legend (laid out left to right whatever the page direction)
+ const lt=(x,t)=>`<text x="${x}" y="188.4" direction="ltr" text-anchor="start">${t}</text>`;
+ o+=`<g font-size="6" fill="#475569"><line x1="6" y1="185" x2="18" y2="185" stroke="#334155" stroke-width="1.1"/><line x1="6" y1="187.8" x2="18" y2="187.8" stroke="#334155" stroke-width="1.1"/>${lt(21,L('قوية','Strong'))}
+  <line x1="52" y1="186.4" x2="64" y2="186.4" stroke="#334155" stroke-width="1.1"/>${lt(67,L('متوسطة','Medium'))}
+  <line x1="104" y1="186.4" x2="116" y2="186.4" stroke="#334155" stroke-width=".9" stroke-dasharray="2.5 2.2"/>${lt(119,L('ضعيفة','Weak'))}
+  ${byZ?`<g stroke="#dc2626" stroke-width="1.3"><line x1="150" y1="184" x2="155" y2="189"/><line x1="150" y1="189" x2="155" y2="184"/></g>${lt(158,L('قوية وما متحققة بالتصميم','Strong, not met'))}`:''}</g>`;
  svg.innerHTML=o;
  svg.querySelectorAll('.an-bub').forEach(g=>{g.onclick=()=>focusMassBlocks(g.dataset.ix.split(',').map(Number))});
+ const hint=$('anBubbleHint');if(hint)hint.textContent=byZ?L('الترتيب المثالي حسب العلاقات المطلوبة: العام عند المدخل والخاص بالخلف · انقر فقاعة لتحديد كتلها','Ideal arrangement from the required relations: public at the entrance, private at the back · click a bubble'):L('الكتل بمكانها بالتصميم · الخطوط حسب القرب الفعلي · انقر فقاعة لتحديد الكتلة','Blocks where they are · lines by actual distance · click a bubble');
 }
 function anRenderZones(){
  const res=anGet('zones');if(!res)return;
@@ -3308,6 +3331,9 @@ function anRenderZones(){
  const list=$('anZoneList');if(!list)return;
  let h='';
  if(unPct>=30)h+=anRec(`${unPct}% ${L('من المساحة بدون وظيفة — اختر كل كتلة وحدّد وظيفتها من تبويب تعديل الكتلة حتى تظهر الزونات والخصوصية بدقة.','of the area has no function — select each block and set its function in Edit Mass so zones show correctly.')}`,'warn');
+ // required relations: what the programme asks for vs what the design gives
+ const ST={strong:L('قوية','strong'),medium:L('متوسطة','medium'),weak:L('ضعيفة','weak'),none:L('ما اكو','none')},req=res.zoneLinks.filter(l=>l.required!=='none').sort((a,b)=>({strong:0,medium:1,weak:2}[a.required]-{strong:0,medium:1,weak:2}[b.required])||(a.met-b.met));
+ if(req.length){const ok=req.filter(l=>l.met).length;h+=`<div class="an-rel"><div class="an-rel-h">${L('العلاقات المطلوبة','Required relations')} <b>${ok}/${req.length}</b> ${L('متحققة','met')}</div>`+req.map(l=>`<div class="an-rel-r${l.met?'':' miss'}"><span>${l.met?'✓':'✕'}</span><span>${anEsc(anFnName(l.fnA))} ↔ ${anEsc(anFnName(l.fnB))}</span><span>${L('مطلوب','need')} ${ST[l.required]} · ${L('بالتصميم','design')} ${ST[l.actual]}</span></div>`).join('')+'</div>'}
  h+=res.zones.map(z=>{
   const t=(FNS[z.fn]&&FNS[z.fn].t)||0,on=z.indices.some(i=>selSet.has(i));
   const tgt=t&&!z.isOutdoor?`<span>${L('المطلوب','Target')} ${t.toLocaleString('en')} ${L('م²','m²')} · ${Math.round(z.area/t*100)}%</span>`:'';
@@ -3703,7 +3729,7 @@ async function maStart(record){
  if(isPlan)view('iso');clearSel();anColorMap=null;anGhost=null;colorMode=o.colors;build();hG.visible=false;
  const blocks=state.blocks,staticIdx=[],allIdx=[];
  blocks.forEach((b,i)=>{if(b.hidden||!groups[i])return;(isProp(b)||b.mat==='context'||b.mat==='asphalt'?staticIdx:allIdx).push(i)});
- const zl=o.links?anGet('zones').links.filter(l=>groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
+ const zl=o.links?anGet('zones').links.filter(l=>l.strength!=='weak'&&groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
  const meta=state.meta||{},title=meta.title||L('المركز التعليمي والتدريبي الطبي','Medical Educational & Training Center');
  const circ=o.circ?anGet('circ'):null;
  const tl=MC3D_ANIM.buildTimeline({steps:morph.steps,links:zl,allIdx,staticIdx,opts:o,titleAr:title,titleEn:title,hasCirc:!!(circ&&circ.flows.length)});
