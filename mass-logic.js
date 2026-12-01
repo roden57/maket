@@ -86,6 +86,18 @@
     return Math.PI * (3 * (a + b) - Math.sqrt(Math.max(0, (3 * a + b) * (a + 3 * b))));
   }
 
+  // masses shaped with the form tools (courtyard cut, step-backs, chamfers): measured from their real ground outline
+  let shapeOf = null;
+  function setShapeResolver(fn) { shapeOf = typeof fn === 'function' ? fn : null; }
+  function realOutline(b) {
+    if (!shapeOf || !b || !b.form) return null;
+    let R = null; try { R = shapeOf(b); } catch (e) { R = null; }
+    if (!Array.isArray(R) || !R[0] || R[0].length < 3) return null;
+    const area = P => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return Math.abs(a / 2); };
+    const per = P => P.reduce((s, p, i) => s + Math.hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1]), 0);
+    return { area: Math.max(1, area(R[0]) - R.slice(1).reduce((s, r) => s + area(r), 0)), perim: R.reduce((s, r) => s + per(r), 0) };
+  }
+
   function analyzeBlockMass(b, idx, fh) {
     const floorH = Math.max(1, Number(fh) || 4);
     const floors = Math.max(1, Number(b.f) || 1);
@@ -197,7 +209,9 @@
       const darkD = Math.max(0, d - 2 * DAYLIGHT_DEPTH_M);
       daylightPct = (1 - (darkW * darkD) / Math.max(1, footprint)) * 100;
     } else {
-      // box or default
+      // box or default (a formed box uses its real outline)
+      const ro = realOutline(b);
+      if (ro) { footprint = ro.area; perimeter = ro.perim; }
       volume = footprint * h;
       envelopeArea = perimeter * h + footprint;
       const darkW = Math.max(0, w - 2 * DAYLIGHT_DEPTH_M);
@@ -503,6 +517,7 @@
     analyzeBlockMass,
     detectMassIssues,
     analyzeProjectMasses,
+    setShapeResolver,
     getMassOverlayColor
   };
 });

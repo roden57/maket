@@ -43,7 +43,9 @@
     } catch (e) {}
   }
 
+  let zoneMeta = {};   // every function the design uses, custom ones included: {key: {name, color}}
   function getZoneLabel(key) {
+    if (!ZONE_FALLBACK[key] && zoneMeta[key] && zoneMeta[key].name) return zoneMeta[key].name;
     if (root.MC3D_I18N && typeof root.MC3D_I18N.dn === 'function') {
       const fb = (ZONE_FALLBACK[key] && ZONE_FALLBACK[key].ar) || key;
       return root.MC3D_I18N.dn('fns', key, fb);
@@ -247,10 +249,12 @@
     let stats;
     if (currentMode === 'zones') {
       const byZone = p.byZone || {};
-      const zones = ZONE_ORDER.map(k => ({
+      zoneMeta = p.zoneMeta || {};
+      const keys = ZONE_ORDER.concat(Object.keys(byZone).filter(k => !ZONE_ORDER.includes(k) && Number(byZone[k]) > 0));
+      const zones = keys.map(k => ({
         key: k,
         area: Number(byZone[k]) || 0,
-        color: palette.zones[k] || areasMod.DEFAULT_PALETTE.zones[k]
+        color: palette.zones[k] || areasMod.DEFAULT_PALETTE.zones[k] || (zoneMeta[k] && zoneMeta[k].color) || '#0ea5e9'
       }));
       stats = areasMod.computeZoneBreakdownStats({ zones });
     } else {

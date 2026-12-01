@@ -169,3 +169,24 @@ test('zone relations come in three strengths: strong (touching), medium (up to 1
   const zl = r.zoneLinks.find(l => [l.fnA, l.fnB].sort().join() === ['main', 'pub'].sort().join());
   assert.equal(zl.strength, 'strong');
 });
+
+test('with the real-shape resolver, angled masses are measured and related by their true outline', () => {
+  const diamond = (cx, cz, r) => [[cx, cz - r], [cx + r, cz], [cx, cz + r], [cx - r, cz]];
+  const blocks = [
+    { name: 'D1', shape: 'poly', mat: 'white', fn: 'main', x: 0, z: 0, w: 20, d: 20, f: 2, ring: diamond(0, 0, 10) },
+    { name: 'D2', shape: 'poly', mat: 'white', fn: 'spec', x: 18, z: 18, w: 20, d: 20, f: 2, ring: diamond(18, 18, 10) }
+  ];
+  // bounding boxes (−10..10 and 8..28) overlap, the real diamonds are ~12.7 m apart
+  ANALYSIS.setShapeResolver(null);
+  const boxes = ANALYSIS.computeZoningAndBubbles({ blocks, fh: 4 });
+  assert.equal(boxes.links[0].strength, 'strong');
+  ANALYSIS.setShapeResolver(b => [b.ring]);
+  try {
+    const real = ANALYSIS.computeZoningAndBubbles({ blocks, fh: 4 });
+    assert.equal(real.links[0].strength, 'medium');
+    assert.ok(Math.abs(real.nodes[0].area - 400) < 1, 'diamond 200 m² × 2 floors, not 400 × 2');
+    const sol = ANALYSIS.computeSolarAnalysis({ blocks, site: { w: 100, d: 100 }, fh: 4 });
+    assert.equal(sol.items.length, 2);
+    assert.ok(Object.values(sol.items[0].faceLoads || {}).some(v => v > 0) || sol.items[0].summerLoad >= 0);
+  } finally { ANALYSIS.setShapeResolver(null); }
+});

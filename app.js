@@ -376,7 +376,7 @@ function stats(){if(window.MC3D_PROG_READY)syncFnTargets();if(typeof renderSpati
   const validSlots=new Set();
   bl.forEach(b=>{if(!b.hidden)for(let f=0;f<b.f;f++)validSlots.add(b.id+'|'+f)});
   const allocatedArea=(state.prog&&Array.isArray(state.prog.sp))?state.prog.sp.filter(x=>x.bid&&validSlots.has(x.bid+'|'+x.fl)).reduce((s,x)=>s+x.a,0):0;
-  MC3D_OCC_CHART.render({siteWidth:W,siteDepth:D,footprint:fp,netCapacity,allocatedArea,byZone:by});
+  MC3D_OCC_CHART.render({siteWidth:W,siteDepth:D,footprint:fp,netCapacity,allocatedArea,byZone:by,zoneMeta:Object.fromEntries(Object.entries(FNS).map(([k,f])=>[k,{name:fnName(k),color:f.c}]))});
  }
  if(typeof renderSiteAnalysis==='function')renderSiteAnalysis()}
 
@@ -582,6 +582,7 @@ function save(){undoNet();const okCur=LS.set('mc3d_cur',state),okName=LS.set('mc
   saveT=setTimeout(()=>{saveT=null;syncDesigns();designs[curName]=clone(state);const ok=LS.set('mc3d_designs',designs)&&okCur&&okName;
    if(unsavedTracker)unsavedTracker.setLocalSaveStatus({pending:false,ok});
    fillDesigns();$('dsel').value=curName;updateCurNameBadge(ok)},300)}
+ if(typeof curTab!=='undefined'&&curTab==='mass'&&typeof renderMassStudio==='function'){clearTimeout(save.anT);save.anT=setTimeout(()=>{try{renderMassStudio()}catch(e){}},250)}
  updateCurNameBadge(okCur&&okName?undefined:false)}
 function fillDesigns(){const mn=mainName(),ks=Object.keys(designs).sort((a,b)=>(b===mn)-(a===mn)),esc=k=>k.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
  if($('mainInfo'))$('mainInfo').textContent=mn?L('الرئيسي: ','Main: ')+mn:L('ما محدد تصميم رئيسي','No main design');if($('bMain'))$('bMain').classList.toggle('on',!!mn&&mn===curName);
@@ -3149,7 +3150,7 @@ function anEnvColor(kind,it){
 // plan drawing helpers (site-local x/z, north = -z)
 function anPlan(W,D,box){const s=Math.min(box.w/(W+10),box.h/(D+10)),cx=box.x+box.w/2,cy=box.y+box.h/2;
  return {s,P:(x,z)=>[+(cx+x*s).toFixed(1),+(cy+z*s).toFixed(1)]}}
-const anPoly=(b,P)=>MC3D_ANALYSIS.getObb(b).corners.map(c=>P(c[0],c[1]).join(',')).join(' ');
+const anPoly=(b,P)=>{const o=MC3D_ANALYSIS.getObb(b);return (o.ring||o.corners).map(c=>P(c[0],c[1]).join(',')).join(' ')};
 function anSiteRect(W,D,P,fill){const a=P(-W/2,-D/2),b=P(W/2,D/2);
  return `<rect x="${a[0]}" y="${a[1]}" width="${(b[0]-a[0]).toFixed(1)}" height="${(b[1]-a[1]).toFixed(1)}" fill="${fill||'#f8fafc'}" stroke="#94a3b8" stroke-width=".8" stroke-dasharray="3 2"/>`}
 const anNorth=(x,y,deg)=>`<g transform="translate(${x},${y}) rotate(${(+deg||0).toFixed(1)})"><path d="M0,-8 L3.6,4 L0,1.4 L-3.6,4Z" fill="#0f172a"/><text x="0" y="-10" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0f172a">N</text></g>`;
@@ -3508,6 +3509,7 @@ function initAnStudio(){
  if($('anMorphPrev'))$('anMorphPrev').onclick=()=>{AN.morphI--;renderAnStudio()};
  if($('anMorphNext'))$('anMorphNext').onclick=()=>{AN.morphI++;renderAnStudio()};
 }
+if(window.MC3D_ANALYSIS&&MC3D_ANALYSIS.setShapeResolver)MC3D_ANALYSIS.setShapeResolver(b=>footprint(b));if(window.MC3D_MASS&&MC3D_MASS.setShapeResolver)MC3D_MASS.setShapeResolver(b=>footprint(b));
 initAnStudio();
 
 // ---------- analysis diagrams as sheet images ----------

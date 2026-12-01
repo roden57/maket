@@ -40,6 +40,22 @@
     return floors * floorH + getRoofHeight(b);
   }
 
+  // Real footprints. The app sets a resolver (b -> world rings [outline, holes...]) so poly / L / U / courtyard /
+  // step-back masses are measured and related by their true shape, not their bounding rectangle.
+  let shapeOf = null;
+  function setShapeResolver(fn) { shapeOf = typeof fn === 'function' ? fn : null; }
+  function ringArea(R) { let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += (R[j][0] + R[i][0]) * (R[j][1] - R[i][1]); return a / 2; }
+  function withShape(o, b) {
+    let rings = null;
+    if (shapeOf) { try { rings = shapeOf(b); } catch (e) { rings = null; } }
+    const ok = Array.isArray(rings) && rings[0] && rings[0].length >= 3 && rings[0].every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    o.ring = ok ? rings[0] : o.corners;
+    o.holes = ok ? rings.slice(1).filter(r => r && r.length >= 3) : [];
+    o.fpArea = ok ? Math.max(0.01, Math.abs(ringArea(o.ring)) - o.holes.reduce((s, r) => s + Math.abs(ringArea(r)), 0)) : o.w * o.d;
+    o.real = ok;
+    return o;
+  }
+
   function getObb(b) {
     const [w, d] = getLocalDims(b);
     const rotDeg = getRotOf(b) + (Number(b && b.rot) || 0);
@@ -65,7 +81,7 @@
       if (p[1] < minZ) minZ = p[1];
       if (p[1] > maxZ) maxZ = p[1];
     }
-    return { cx, cz, hw, hd, w, d, ux, uz, corners, minX, maxX, minZ, maxZ };
+    return withShape({ cx, cz, hw, hd, w, d, ux, uz, corners, minX, maxX, minZ, maxZ }, b);
   }
 
   function pointToSegDist2D(px, pz, ax, az, bx, bz) {
@@ -78,45 +94,19 @@
   }
 
   function obbOverlapOrDist2D(a, b) {
-    const axes = [a.ux, a.uz, b.ux, b.uz];
-    let minOverlap = Infinity;
-    for (const axis of axes) {
-      let minA = Infinity, maxA = -Infinity;
-      for (const p of a.corners) {
-        const proj = p[0] * axis[0] + p[1] * axis[1];
-        if (proj < minA) minA = proj;
-        if (proj > maxA) maxA = proj;
-      }
-      let minB = Infinity, maxB = -Infinity;
-      for (const p of b.corners) {
-        const proj = p[0] * axis[0] + p[1] * axis[1];
-        if (proj < minB) minB = proj;
-        if (proj > maxB) maxB = proj;
-      }
-      const overlap = Math.min(maxA, maxB) - Math.max(minA, minB);
-      if (overlap <= 0) {
-        let minDist = Infinity;
-        for (const p of a.corners) {
-          for (let k = 0; k < 4; k++) {
-            const c1 = b.corners[k];
-            const c2 = b.corners[(k + 1) % 4];
-            const dist = pointToSegDist2D(p[0], p[1], c1[0], c1[1], c2[0], c2[1]);
-            if (dist < minDist) minDist = dist;
-          }
-        }
-        for (const p of b.corners) {
-          for (let k = 0; k < 4; k++) {
-            const c1 = a.corners[k];
-            const c2 = a.corners[(k + 1) % 4];
-            const dist = pointToSegDist2D(p[0], p[1], c1[0], c1[1], c2[0], c2[1]);
-            if (dist < minDist) minDist = dist;
-          }
-        }
-        return { overlap: 0, distance: minDist };
-      }
-      if (overlap < minOverlap) minOverlap = overlap;
+    const A = a.ring || a.corners, B = b.ring || b.corners;
+    const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], zi = P[i][1], xj = P[j][0], zj = P[j][1]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; };
+    const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0; i < A.length; i++) for (let k = 0; k < B.length; k++) {
+      const p1 = A[i], p2 = A[(i + 1) % A.length], q1 = B[k], q2 = B[(k + 1) % B.length];
+      const d1 = cross(p1, p2, q1), d2 = cross(p1, p2, q2), d3 = cross(q1, q2, p1), d4 = cross(q1, q2, p2);
+      if (((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))) return { overlap: 1, distance: 0 };
     }
-    return { overlap: minOverlap, distance: 0 };
+    if (inside(B, A[0][0], A[0][1]) || inside(A, B[0][0], B[0][1])) return { overlap: 1, distance: 0 };
+    let minDist = Infinity;
+    for (const p of A) for (let k = 0; k < B.length; k++) { const c1 = B[k], c2 = B[(k + 1) % B.length]; minDist = Math.min(minDist, pointToSegDist2D(p[0], p[1], c1[0], c1[1], c2[0], c2[1])); }
+    for (const p of B) for (let k = 0; k < A.length; k++) { const c1 = A[k], c2 = A[(k + 1) % A.length]; minDist = Math.min(minDist, pointToSegDist2D(p[0], p[1], c1[0], c1[1], c2[0], c2[1])); }
+    return { overlap: 0, distance: minDist };
   }
 
   function segIntersectsAabb2D(ax, az, bx, bz, minX, maxX, minZ, maxZ) {
@@ -213,6 +203,19 @@
     return tMax >= tMin;
   }
 
+  // walls of the real outline: outward normal, compass key (north = -z), mid-height point just outside, area
+  function realFaces(obb, y0, h) {
+    const R = obb.ring, sg = ringArea(R) > 0 ? 1 : -1, out = [];
+    for (let i = 0; i < R.length; i++) {
+      const p = R[i], q = R[(i + 1) % R.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.8) continue;
+      const nx = -sg * (q[1] - p[1]) / L, nz = sg * (q[0] - p[0]) / L, br = ((Math.atan2(nx, -nz) * 180 / Math.PI) + 360) % 360;
+      const key = ['N', 'E', 'S', 'W'][Math.round(br / 90) % 4];
+      out.push({ key, n: [nx, 0, nz], p: [(p[0] + q[0]) / 2 + nx * 0.15, y0 + h * 0.5, (p[1] + q[1]) / 2 + nz * 0.15], area: L * h });
+    }
+    out.push({ key: 'Roof', n: [0, 1, 0], p: [obb.cx, y0 + h + 0.15, obb.cz], area: obb.fpArea });
+    return out;
+  }
+
   function computeSolarAnalysis({ blocks, site, fh }) {
     const list = Array.isArray(blocks) ? blocks : [];
     const st = site || {};
@@ -257,7 +260,7 @@
 
     for (const item of active) {
       const { obb, h, y0, idx, b } = item;
-      const faces = [
+      const faces = obb.real && (b.shape !== 'box' || b.form) ? realFaces(obb, y0, h) : [
         { key: 'E', n: [obb.ux[0], 0, obb.ux[1]], p: [obb.cx + obb.ux[0] * (obb.hw + 0.15), y0 + h * 0.5, obb.cz + obb.ux[1] * (obb.hw + 0.15)], area: obb.d * h },
         { key: 'W', n: [-obb.ux[0], 0, -obb.ux[1]], p: [obb.cx - obb.ux[0] * (obb.hw + 0.15), y0 + h * 0.5, obb.cz - obb.ux[1] * (obb.hw + 0.15)], area: obb.d * h },
         { key: 'S', n: [obb.uz[0], 0, obb.uz[1]], p: [obb.cx + obb.uz[0] * (obb.hd + 0.15), y0 + h * 0.5, obb.cz + obb.uz[1] * (obb.hd + 0.15)], area: obb.w * h },
@@ -385,7 +388,7 @@
       const h = getBlockHeight(b, fh);
       // Project corners onto flowDir (s) and perpDir (t)
       let sMin = Infinity, sMax = -Infinity, tMin = Infinity, tMax = -Infinity;
-      for (const p of obb.corners) {
+      for (const p of (obb.ring || obb.corners)) {
         const s = p[0] * flowDir.x + p[1] * flowDir.z;
         const t = p[0] * perpDir.x + p[1] * perpDir.z;
         if (s < sMin) sMin = s;
@@ -705,7 +708,7 @@
       if (!b || b.hidden || PROP_SHAPES.includes(b.shape) || b.mat === 'context' || b.mat === 'asphalt' || b.shape === 'riwaq') continue;
       const isOutdoor = FLAT_MATS.includes(b.mat);
       const obb = getObb(b);
-      const area = obb.w * obb.d * (isOutdoor ? 1 : Math.max(1, Number(b.f) || 1));
+      const area = obb.fpArea * (isOutdoor ? 1 : Math.max(1, Number(b.f) || 1));
       const fn = isOutdoor ? 'outdoor' : (b.fn || '');
       const h = isOutdoor ? 0.3 : getBlockHeight(b, floorH);
       const y0 = Number(b.y0) || 0;
@@ -887,7 +890,7 @@
         const h = getBlockHeight(b, floorH);
         const y0 = Number(b.y0) || 0;
         const f = Math.max(1, Number(b.f) || 1);
-        arch.push({ idx: i, b, obb, h, y0, f, fp: obb.w * obb.d, vol: obb.w * obb.d * h });
+        arch.push({ idx: i, b, obb, h, y0, f, fp: obb.fpArea, vol: obb.fpArea * h });
       }
     }
 
@@ -1172,6 +1175,7 @@
     computeCirculation,
     isAnalyzable,
     getObb,
+    setShapeResolver,
     getBlockHeight,
     computeSolarAnalysis,
     computeWindAnalysis,
