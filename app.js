@@ -3284,17 +3284,19 @@ function anBubbleSvg(res){
  const key=b=>byZ?b.fn:b.idx,map={};bubs.forEach(b=>{map[key(b)]=b});
  const links=(byZ?res.zoneLinks.map(l=>[map[l.fnA],map[l.fnB],l.strength]):res.links.map(l=>[map[l.a],map[l.b],l.strength])).filter(l=>l[0]&&l[1]);
  let o='';
- links.forEach(([a,b,st])=>{const strong=st==='strong';o+=`<line x1="${a.bx.toFixed(1)}" y1="${a.by.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" stroke="${strong?'#334155':'#94a3b8'}" stroke-width="${strong?2.2:1}" ${strong?'':'stroke-dasharray="3 2"'} stroke-linecap="round"/>`});
+ // three strengths: strong = thick solid, medium = thin solid, weak = dashed
+ links.forEach(([a,b,st])=>{const S={strong:'stroke="#1e293b" stroke-width="2.4"',medium:'stroke="#475569" stroke-width="1.2"',weak:'stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2.4"'}[st]||'stroke="#94a3b8" stroke-width="1"';o+=`<line x1="${a.bx.toFixed(1)}" y1="${a.by.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" ${S} stroke-linecap="round"/>`});
  bubs.forEach(b=>{
   const idxs=byZ?b.indices:[b.idx],on=idxs.some(i=>selSet.has(i));
   const nm=byZ?anFnName(b.fn):anShort(b.name,12);
-  const sub=byZ?`${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}`:'';
-  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)} · ${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}</title>
+  const sub='';
+  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)}</title>
   <circle cx="${b.bx.toFixed(1)}" cy="${b.by.toFixed(1)}" r="${b.br.toFixed(1)}" fill="${anFnCol(b.fn)}" fill-opacity=".82" stroke="${on?'#ff8f00':'#fff'}" stroke-width="${on?2.4:1.4}"/>
   <text x="${b.bx.toFixed(1)}" y="${(b.by+(sub?-1:2.6)).toFixed(1)}" text-anchor="middle" font-size="${byZ?7.6:6.6}" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="2.2" paint-order="stroke">${anEsc(nm)}</text>
   ${sub?`<text x="${b.bx.toFixed(1)}" y="${(b.by+8).toFixed(1)}" text-anchor="middle" font-size="6.4" fill="#0f172a" stroke="#fff" stroke-width="2" paint-order="stroke" font-family="var(--font-mono)">${sub}</text>`:''}</g>`;
  });
- o+=`<g font-size="6.4" fill="#475569"><line x1="8" y1="186" x2="22" y2="186" stroke="#334155" stroke-width="2.2"/><text x="25" y="188.3">${L('اتصال مباشر','Direct link')}</text><line x1="78" y1="186" x2="92" y2="186" stroke="#94a3b8" stroke-dasharray="3 2"/><text x="95" y="188.3">${L('قريب','Near')}</text></g>`;
+ const lt=(x,t)=>`<text x="${x}" y="188.3" direction="ltr" text-anchor="start">${t}</text>`;
+ o+=`<g font-size="6.4" fill="#475569"><line x1="8" y1="186" x2="22" y2="186" stroke="#1e293b" stroke-width="2.4"/>${lt(25,L('قوية','Strong'))}<line x1="62" y1="186" x2="76" y2="186" stroke="#475569" stroke-width="1.2"/>${lt(79,L('متوسطة','Medium'))}<line x1="124" y1="186" x2="138" y2="186" stroke="#94a3b8" stroke-dasharray="3 2.4"/>${lt(141,L('ضعيفة','Weak'))}</g>`;
  svg.innerHTML=o;
  svg.querySelectorAll('.an-bub').forEach(g=>{g.onclick=()=>focusMassBlocks(g.dataset.ix.split(',').map(Number))});
 }
@@ -3703,7 +3705,7 @@ async function maStart(record){
  if(isPlan)view('iso');clearSel();anColorMap=null;anGhost=null;colorMode=o.colors;build();hG.visible=false;
  const blocks=state.blocks,staticIdx=[],allIdx=[];
  blocks.forEach((b,i)=>{if(b.hidden||!groups[i])return;(isProp(b)||b.mat==='context'||b.mat==='asphalt'?staticIdx:allIdx).push(i)});
- const zl=o.links?anGet('zones').links.filter(l=>groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
+ const zl=o.links?anGet('zones').links.filter(l=>l.strength!=='weak'&&groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
  const meta=state.meta||{},title=meta.title||L('المركز التعليمي والتدريبي الطبي','Medical Educational & Training Center');
  const circ=o.circ?anGet('circ'):null;
  const tl=MC3D_ANIM.buildTimeline({steps:morph.steps,links:zl,allIdx,staticIdx,opts:o,titleAr:title,titleEn:title,hasCirc:!!(circ&&circ.flows.length)});

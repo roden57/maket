@@ -151,3 +151,21 @@ test('circulation: user-chosen entrance, gathering point and service entrance ov
   const auto = computeCirculation({ blocks, site: { w: 100, d: 100 }, opts: { entry: ['x', 1], hub: null } });
   assert.deepEqual(auto.custom, { entry: false, hub: false, service: false });
 });
+
+test('zone relations come in three strengths: strong (touching), medium (up to 16 m), weak (up to 30 m)', () => {
+  const blocks = [
+    { name: 'A', shape: 'box', mat: 'white', fn: 'pub', x: 0, z: 0, w: 10, d: 10, f: 1 },
+    { name: 'B', shape: 'box', mat: 'white', fn: 'main', x: 11, z: 0, w: 10, d: 10, f: 1 },
+    { name: 'C', shape: 'box', mat: 'white', fn: 'spec', x: 0, z: 22, w: 10, d: 10, f: 1 },
+    { name: 'D', shape: 'box', mat: 'white', fn: 'adm', x: 45, z: 0, w: 10, d: 10, f: 1 }
+  ];
+  const r = ANALYSIS.computeZoningAndBubbles({ blocks, fh: 4 });
+  const st = (a, b) => (r.links.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a)) || {}).strength;
+  assert.equal(st(0, 1), 'strong');
+  assert.equal(st(0, 2), 'medium');
+  assert.equal(st(1, 3), 'weak');
+  assert.equal(st(0, 3), undefined);
+  assert.equal(r.weakLinkCount >= 1, true);
+  const zl = r.zoneLinks.find(l => [l.fnA, l.fnB].sort().join() === ['main', 'pub'].sort().join());
+  assert.equal(zl.strength, 'strong');
+});

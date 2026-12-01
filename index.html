@@ -2689,161 +2689,83 @@ body.cmp-on #toolRail{display:none}
 
     <!-- VIEW -->
     <div class="pane" id="p_view">
-
       <div class="grp" data-col="view-cam">
-
         <div class="gc">زوايا الكاميرا</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" data-v="iso"><i><svg class="ic"><use href="#i-cube"/></svg></i>أيزومتري</button>
-
             <button class="big" data-v="top"><i><svg class="ic"><use href="#i-top"/></svg></i>مسقط</button>
-
             <button class="big" data-v="front"><i><svg class="ic"><use href="#i-front"/></svg></i>واجهة</button>
-
             <button class="big" data-v="side"><i><svg class="ic"><use href="#i-side"/></svg></i>جانبي</button>
-
           </div>
-
           <button class="big" data-v="eye"><i><svg class="ic"><use href="#i-eye"/></svg></i>منظور عين الإنسان</button>
-
           <button class="sm pri2" id="bEyeShots" style="width:100%" title="ثلاث لقطات بارتفاع 1.7 م مع أشخاص وأشجار، تُضاف للوحة">👁 لقطات بمستوى العين للوحة (شارع · فناء · زاوية)</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-mode">
-
         <div class="gc">نمط العرض</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" id="cMat"><i><svg class="ic"><use href="#i-bricks"/></svg></i>حسب المادة</button>
-
             <button class="big on" id="cFn"><i><svg class="ic"><use href="#i-palette"/></svg></i>حسب الوظيفة</button>
-
             <button class="big" id="cWhite"><i><svg class="ic"><use href="#i-white"/></svg></i>نموذج أبيض</button>
-
             <button class="big" id="cXray"><i><svg class="ic"><use href="#i-xray"/></svg></i>شفاف</button>
-
           </div>
-
           <button class="big sm2" id="bNight" style="width:100%">🌙 منظر ليلي (شبابيك مضوية)</button>
-
           <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
-
           <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-show">
-
         <div class="gc">إظهار العناصر</div>
-
         <div class="gb">
-
           <div class="gb-row-3">
-
             <button class="sm on" id="bGrid">الشبكة</button>
-
             <button class="sm" id="bNames">الأسماء</button>
-
             <button class="sm on" id="bDims">القياسات</button>
-
           </div>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-out">
-
         <div class="gc">صورة وفيديو</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
-
             <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
-
           </div>
-
           <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
-
           <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
-
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
-
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-render">
-
         <div class="gc">رندر وتقديم</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big sm2" id="bHand" title="قلم رصاص أو ألوان مائية من الزاوية الحالية"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي</button>
-
             <button class="big sm2" id="bAi" title="رندر واقعي بالذكاء الاصطناعي (Gemini)"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>رندر واقعي (AI)</button>
-
           </div>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-quality" data-closed="1">
-
         <div class="gc">جودة الإظهار</div>
-
         <div class="gb">
-
           <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
-
           <div class="gb-row-3">
-
             <button class="sm" id="rqTex">ملمس</button>
-
             <button class="sm" id="rqAO">ظلال ناعمة</button>
-
             <button class="sm" id="rqSky">سماء</button>
-
           </div>
-
         </div>
-
       </div>
 
-
-
     </div>
-
 
     <!-- SITE -->
     <div class="pane" id="p_site">
@@ -3486,7 +3408,7 @@ body.cmp-on #toolRail{display:none}
             <div class="an-svg-frame">
               <svg id="anBubbleSvg" viewBox="0 0 264 194" data-testid="an-bubble-svg" aria-label="المخطط الفقاعي للزونات والعلاقات"></svg>
             </div>
-            <div class="hint" id="anBubbleHint">انقر أي فقاعة لتحديد الكتلة في المشهد · الخط السميك = اتصال مباشر</div>
+            <div class="hint" id="anBubbleHint">انقر أي فقاعة لتحديد الكتلة في المشهد · خط سميك = علاقة قوية، رفيع = متوسطة، منقط = ضعيفة</div>
           </div>
         </div>
 
@@ -4125,42 +4047,42 @@ body.cmp-on #toolRail{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="form-ops-logic.js?v=1795857079"></script>
-<script src="context-logic.js?v=1795857079"></script>
-<script src="wind-logic.js?v=1795857079"></script>
-<script src="plan2d-logic.js?v=1795857079"></script>
-<script src="sketch-logic.js?v=1795857079"></script>
-<script src="sketch-image-logic.js?v=1795857079"></script>
-<script src="areas-logic.js?v=1795857079"></script>
-<script src="shadow-heatmap-logic.js?v=1795857079"></script>
-<script src="solar-opt-logic.js?v=1795857079"></script>
-<script src="explode-logic.js?v=1795857079"></script>
-<script src="hand-render-logic.js?v=1795857079"></script>
-<script src="ai-render-logic.js?v=1795857079"></script>
-<script src="night-logic.js?v=1795857079"></script>
-<script src="ar-logic.js?v=1795857079"></script>
-<script src="laser-logic.js?v=1795857079"></script>
-<script src="stl-logic.js?v=1795857079"></script>
-<script src="critic-logic.js?v=1795857079"></script>
-<script src="crowd-logic.js?v=1795857079"></script>
-<script src="view-logic.js?v=1795857079"></script>
-<script src="diff-logic.js?v=1795857079"></script>
-<script src="pres-logic.js?v=1795857079"></script>
-<script src="pad-logic.js?v=1795857079"></script>
-<script src="section-logic.js?v=1795857079"></script>
-<script src="site-logic.js?v=1795857079"></script>
-<script src="facade-logic.js?v=1795857079"></script>
-<script src="mass-logic.js?v=1795857079"></script>
-<script src="analysis-studio-logic.js?v=1795857079"></script>
-<script src="code-check-logic.js?v=1795857079"></script>
-<script src="massing-anim-logic.js?v=1795857079"></script>
-<script src="spatial-program-logic.js?v=1795857079"></script>
-<script src="snap-guides-logic.js?v=1795857079"></script>
-<script src="i18n.js?v=1795857079"></script>
-<script src="occupancy-chart.js?v=1795857079"></script>
-<script src="unsaved-logic.js?v=1795857079"></script>
+<script src="form-ops-logic.js?v=1796083657"></script>
+<script src="context-logic.js?v=1796083657"></script>
+<script src="wind-logic.js?v=1796083657"></script>
+<script src="plan2d-logic.js?v=1796083657"></script>
+<script src="sketch-logic.js?v=1796083657"></script>
+<script src="sketch-image-logic.js?v=1796083657"></script>
+<script src="areas-logic.js?v=1796083657"></script>
+<script src="shadow-heatmap-logic.js?v=1796083657"></script>
+<script src="solar-opt-logic.js?v=1796083657"></script>
+<script src="explode-logic.js?v=1796083657"></script>
+<script src="hand-render-logic.js?v=1796083657"></script>
+<script src="ai-render-logic.js?v=1796083657"></script>
+<script src="night-logic.js?v=1796083657"></script>
+<script src="ar-logic.js?v=1796083657"></script>
+<script src="laser-logic.js?v=1796083657"></script>
+<script src="stl-logic.js?v=1796083657"></script>
+<script src="critic-logic.js?v=1796083657"></script>
+<script src="crowd-logic.js?v=1796083657"></script>
+<script src="view-logic.js?v=1796083657"></script>
+<script src="diff-logic.js?v=1796083657"></script>
+<script src="pres-logic.js?v=1796083657"></script>
+<script src="pad-logic.js?v=1796083657"></script>
+<script src="section-logic.js?v=1796083657"></script>
+<script src="site-logic.js?v=1796083657"></script>
+<script src="facade-logic.js?v=1796083657"></script>
+<script src="mass-logic.js?v=1796083657"></script>
+<script src="analysis-studio-logic.js?v=1796083657"></script>
+<script src="code-check-logic.js?v=1796083657"></script>
+<script src="massing-anim-logic.js?v=1796083657"></script>
+<script src="spatial-program-logic.js?v=1796083657"></script>
+<script src="snap-guides-logic.js?v=1796083657"></script>
+<script src="i18n.js?v=1796083657"></script>
+<script src="occupancy-chart.js?v=1796083657"></script>
+<script src="unsaved-logic.js?v=1796083657"></script>
 <script>
-(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1795857079';document.body.appendChild(s)}
+(function(){var q=new URLSearchParams(location.search).get('r');function go(){var s=document.createElement('script');s.src='app.js?v=1796083657';document.body.appendChild(s)}
 if(!q)return go();var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f1f3f5;color:#0f172a;z-index:99;font:600 16px "IBM Plex Sans Arabic",Tajawal,sans-serif';ov.textContent=(window.L?L('جارٍ فتح التصميم…','Opening design…'):'جارٍ فتح التصميم…');document.body.appendChild(ov);
 fetch('https://kwoftzpxtytcgahsgjro.supabase.co/rest/v1/reviews?select=*&id=eq.'+encodeURIComponent(q),{headers:{apikey:'sb_publishable_YHx-GmgyEdNhCqhf98Ds2w_oCZAMMDp'}}).then(function(r){return r.json()}).then(function(j){if(j&&j[0])window.MC3D_REVIEW={name:j[0].name,st:j[0].st,key:q,remote:true};else alert((window.L?L('هذا الرابط غير صالح — يُرجى التحقق من الرابط','Invalid review link — please check the URL'):'هذا الرابط غير صالح — يُرجى التحقق من الرابط'))}).catch(function(){alert((window.L?L('تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت','Unable to open design — check your internet connection'):'تعذّر فتح التصميم — يُرجى التحقق من الاتصال بالإنترنت'))}).then(function(){ov.remove();go()})})();
 </script>

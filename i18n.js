@@ -413,7 +413,7 @@
     ['#anBubModeZones', 'By Zones'],
     ['#anBubModeMass', 'By Masses'],
     ['#anZones3dBtn', 'Show 3D Zones & Links'],
-    ['#anBubbleHint', 'Click any bubble to select in 3D · Thick line = direct adjacency'],
+    ['#anBubbleHint', 'Click any bubble to select in 3D · thick = strong, thin = medium, dashed = weak'],
     ['#anZoneListTitle', 'Privacy Gradient & Area Share'],
     ['#anMorphTitle', 'Massing Evolution (How It Was Formed)'],
     ['#anPartiKicker', 'Dominant Parti Concept'],

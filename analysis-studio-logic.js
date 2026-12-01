@@ -751,6 +751,8 @@
           links.push({ a: A.idx, b: B.idx, strength: 'strong', dist: +effectiveDist.toFixed(1) });
         } else if (effectiveDist <= 16) {
           links.push({ a: A.idx, b: B.idx, strength: 'medium', dist: +effectiveDist.toFixed(1) });
+        } else if (effectiveDist <= 30) {
+          links.push({ a: A.idx, b: B.idx, strength: 'weak', dist: +effectiveDist.toFixed(1) });
         }
       }
     }
@@ -766,7 +768,8 @@
       const pair = aFn < bFn ? [aFn, bFn] : [bFn, aFn];
       const key = pair[0] + '|' + pair[1];
       const cur = zoneLinkMap.get(key);
-      if (!cur || (l.strength === 'strong' && cur.strength !== 'strong')) {
+      const RANK = { weak: 1, medium: 2, strong: 3 };
+      if (!cur || RANK[l.strength] > RANK[cur.strength]) {
         zoneLinkMap.set(key, { fnA: pair[0], fnB: pair[1], strength: l.strength, count: (cur ? cur.count : 0) + 1 });
       } else {
         cur.count += 1;
@@ -850,7 +853,8 @@
       bubblesByZone,
       totalArchArea: Math.round(totalArchArea),
       strongLinkCount: links.filter(l => l.strength === 'strong').length,
-      mediumLinkCount: links.filter(l => l.strength === 'medium').length
+      mediumLinkCount: links.filter(l => l.strength === 'medium').length,
+      weakLinkCount: links.filter(l => l.strength === 'weak').length
     };
   }
 

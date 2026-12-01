@@ -2689,161 +2689,83 @@ body.cmp-on #toolRail{display:none}
 
     <!-- VIEW -->
     <div class="pane" id="p_view">
-
       <div class="grp" data-col="view-cam">
-
         <div class="gc">زوايا الكاميرا</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" data-v="iso"><i><svg class="ic"><use href="#i-cube"/></svg></i>أيزومتري</button>
-
             <button class="big" data-v="top"><i><svg class="ic"><use href="#i-top"/></svg></i>مسقط</button>
-
             <button class="big" data-v="front"><i><svg class="ic"><use href="#i-front"/></svg></i>واجهة</button>
-
             <button class="big" data-v="side"><i><svg class="ic"><use href="#i-side"/></svg></i>جانبي</button>
-
           </div>
-
           <button class="big" data-v="eye"><i><svg class="ic"><use href="#i-eye"/></svg></i>منظور عين الإنسان</button>
-
           <button class="sm pri2" id="bEyeShots" style="width:100%" title="ثلاث لقطات بارتفاع 1.7 م مع أشخاص وأشجار، تُضاف للوحة">👁 لقطات بمستوى العين للوحة (شارع · فناء · زاوية)</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-mode">
-
         <div class="gc">نمط العرض</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" id="cMat"><i><svg class="ic"><use href="#i-bricks"/></svg></i>حسب المادة</button>
-
             <button class="big on" id="cFn"><i><svg class="ic"><use href="#i-palette"/></svg></i>حسب الوظيفة</button>
-
             <button class="big" id="cWhite"><i><svg class="ic"><use href="#i-white"/></svg></i>نموذج أبيض</button>
-
             <button class="big" id="cXray"><i><svg class="ic"><use href="#i-xray"/></svg></i>شفاف</button>
-
           </div>
-
           <button class="big sm2" id="bNight" style="width:100%">🌙 منظر ليلي (شبابيك مضوية)</button>
-
           <div id="nightRow" class="fld" style="display:none;gap:6px;align-items:center"><span class="fld-lbl">الشبابيك المضوية</span><input type="range" id="nightR" min="0" max="1" step="0.05" value="0.65" style="flex:1"><b id="nightRL" style="font-family:var(--font-mono)">65%</b><button class="sm" id="nightSeedB" title="توزيع ثاني للشبابيك المضوية">↻</button></div>
-
           <button class="sm" id="cToSheet" style="width:100%" title="يعيد رسم كل لقطات اللوحة الحالية بنفس نمط الألوان المختار هنا">🖼 طبّق هذا النمط على كل لقطات اللوحة</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-show">
-
         <div class="gc">إظهار العناصر</div>
-
         <div class="gb">
-
           <div class="gb-row-3">
-
             <button class="sm on" id="bGrid">الشبكة</button>
-
             <button class="sm" id="bNames">الأسماء</button>
-
             <button class="sm on" id="bDims">القياسات</button>
-
           </div>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-out">
-
         <div class="gc">صورة وفيديو</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big" id="bShot2"><i><svg class="ic"><use href="#i-camera"/></svg></i>حفظ صورة</button>
-
             <button class="big" id="bVideo"><i><svg class="ic"><use href="#i-video"/></svg></i>تسجيل فيديو</button>
-
           </div>
-
           <div class="fld"><span class="fld-lbl">نمط الفيديو</span><select id="vidMode"><option value="orbit">دوران 360°</option><option value="sun">حركة الشمس</option></select></div>
-
           <div class="fld"><span class="fld-lbl">المدة</span><select id="vidDur"><option>6</option><option selected>10</option><option>15</option></select> ثانية</div>
-
           <button class="sm pri2" id="bAnimStudio" style="width:100%">🎬 استوديو فيديو تكوّن الكتلة…</button>
-
           <button class="sm" id="bWhite">خلفية بيضاء عند الحفظ</button>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-render">
-
         <div class="gc">رندر وتقديم</div>
-
         <div class="gb">
-
           <div class="gb-row">
-
             <button class="big sm2" id="bHand" title="قلم رصاص أو ألوان مائية من الزاوية الحالية"><i><svg class="ic"><use href="#i-pencil"/></svg></i>رسم يدوي</button>
-
             <button class="big sm2" id="bAi" title="رندر واقعي بالذكاء الاصطناعي (Gemini)"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>رندر واقعي (AI)</button>
-
           </div>
-
         </div>
-
       </div>
-
-
 
       <div class="grp" data-col="view-quality" data-closed="1">
-
         <div class="gc">جودة الإظهار</div>
-
         <div class="gb">
-
           <button class="big" id="rqAll"><i><svg class="ic"><use href="#i-sparkle"/></svg></i>تفعيل الإظهار المحسّن</button>
-
           <div class="gb-row-3">
-
             <button class="sm" id="rqTex">ملمس</button>
-
             <button class="sm" id="rqAO">ظلال ناعمة</button>
-
             <button class="sm" id="rqSky">سماء</button>
-
           </div>
-
         </div>
-
       </div>
 
-
-
     </div>
-
 
     <!-- SITE -->
     <div class="pane" id="p_site">
@@ -3486,7 +3408,7 @@ body.cmp-on #toolRail{display:none}
             <div class="an-svg-frame">
               <svg id="anBubbleSvg" viewBox="0 0 264 194" data-testid="an-bubble-svg" aria-label="المخطط الفقاعي للزونات والعلاقات"></svg>
             </div>
-            <div class="hint" id="anBubbleHint">انقر أي فقاعة لتحديد الكتلة في المشهد · الخط السميك = اتصال مباشر</div>
+            <div class="hint" id="anBubbleHint">انقر أي فقاعة لتحديد الكتلة في المشهد · خط سميك = علاقة قوية، رفيع = متوسطة، منقط = ضعيفة</div>
           </div>
         </div>
 
@@ -10496,6 +10418,8 @@ body.cmp-on #toolRail{display:none}
           links.push({ a: A.idx, b: B.idx, strength: 'strong', dist: +effectiveDist.toFixed(1) });
         } else if (effectiveDist <= 16) {
           links.push({ a: A.idx, b: B.idx, strength: 'medium', dist: +effectiveDist.toFixed(1) });
+        } else if (effectiveDist <= 30) {
+          links.push({ a: A.idx, b: B.idx, strength: 'weak', dist: +effectiveDist.toFixed(1) });
         }
       }
     }
@@ -10511,7 +10435,8 @@ body.cmp-on #toolRail{display:none}
       const pair = aFn < bFn ? [aFn, bFn] : [bFn, aFn];
       const key = pair[0] + '|' + pair[1];
       const cur = zoneLinkMap.get(key);
-      if (!cur || (l.strength === 'strong' && cur.strength !== 'strong')) {
+      const RANK = { weak: 1, medium: 2, strong: 3 };
+      if (!cur || RANK[l.strength] > RANK[cur.strength]) {
         zoneLinkMap.set(key, { fnA: pair[0], fnB: pair[1], strength: l.strength, count: (cur ? cur.count : 0) + 1 });
       } else {
         cur.count += 1;
@@ -10595,7 +10520,8 @@ body.cmp-on #toolRail{display:none}
       bubblesByZone,
       totalArchArea: Math.round(totalArchArea),
       strongLinkCount: links.filter(l => l.strength === 'strong').length,
-      mediumLinkCount: links.filter(l => l.strength === 'medium').length
+      mediumLinkCount: links.filter(l => l.strength === 'medium').length,
+      weakLinkCount: links.filter(l => l.strength === 'weak').length
     };
   }
 
@@ -12121,7 +12047,7 @@ body.cmp-on #toolRail{display:none}
     ['#anBubModeZones', 'By Zones'],
     ['#anBubModeMass', 'By Masses'],
     ['#anZones3dBtn', 'Show 3D Zones & Links'],
-    ['#anBubbleHint', 'Click any bubble to select in 3D · Thick line = direct adjacency'],
+    ['#anBubbleHint', 'Click any bubble to select in 3D · thick = strong, thin = medium, dashed = weak'],
     ['#anZoneListTitle', 'Privacy Gradient & Area Share'],
     ['#anMorphTitle', 'Massing Evolution (How It Was Formed)'],
     ['#anPartiKicker', 'Dominant Parti Concept'],
@@ -16430,17 +16356,19 @@ function anBubbleSvg(res){
  const key=b=>byZ?b.fn:b.idx,map={};bubs.forEach(b=>{map[key(b)]=b});
  const links=(byZ?res.zoneLinks.map(l=>[map[l.fnA],map[l.fnB],l.strength]):res.links.map(l=>[map[l.a],map[l.b],l.strength])).filter(l=>l[0]&&l[1]);
  let o='';
- links.forEach(([a,b,st])=>{const strong=st==='strong';o+=`<line x1="${a.bx.toFixed(1)}" y1="${a.by.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" stroke="${strong?'#334155':'#94a3b8'}" stroke-width="${strong?2.2:1}" ${strong?'':'stroke-dasharray="3 2"'} stroke-linecap="round"/>`});
+ // three strengths: strong = thick solid, medium = thin solid, weak = dashed
+ links.forEach(([a,b,st])=>{const S={strong:'stroke="#1e293b" stroke-width="2.4"',medium:'stroke="#475569" stroke-width="1.2"',weak:'stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2.4"'}[st]||'stroke="#94a3b8" stroke-width="1"';o+=`<line x1="${a.bx.toFixed(1)}" y1="${a.by.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" ${S} stroke-linecap="round"/>`});
  bubs.forEach(b=>{
   const idxs=byZ?b.indices:[b.idx],on=idxs.some(i=>selSet.has(i));
   const nm=byZ?anFnName(b.fn):anShort(b.name,12);
-  const sub=byZ?`${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}`:'';
-  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)} · ${Math.round(b.area).toLocaleString('en')} ${L('م²','m²')}</title>
+  const sub='';
+  o+=`<g class="an-bub" data-ix="${idxs.join(',')}"><title>${anEsc(byZ?anFnName(b.fn):b.name)}</title>
   <circle cx="${b.bx.toFixed(1)}" cy="${b.by.toFixed(1)}" r="${b.br.toFixed(1)}" fill="${anFnCol(b.fn)}" fill-opacity=".82" stroke="${on?'#ff8f00':'#fff'}" stroke-width="${on?2.4:1.4}"/>
   <text x="${b.bx.toFixed(1)}" y="${(b.by+(sub?-1:2.6)).toFixed(1)}" text-anchor="middle" font-size="${byZ?7.6:6.6}" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="2.2" paint-order="stroke">${anEsc(nm)}</text>
   ${sub?`<text x="${b.bx.toFixed(1)}" y="${(b.by+8).toFixed(1)}" text-anchor="middle" font-size="6.4" fill="#0f172a" stroke="#fff" stroke-width="2" paint-order="stroke" font-family="var(--font-mono)">${sub}</text>`:''}</g>`;
  });
- o+=`<g font-size="6.4" fill="#475569"><line x1="8" y1="186" x2="22" y2="186" stroke="#334155" stroke-width="2.2"/><text x="25" y="188.3">${L('اتصال مباشر','Direct link')}</text><line x1="78" y1="186" x2="92" y2="186" stroke="#94a3b8" stroke-dasharray="3 2"/><text x="95" y="188.3">${L('قريب','Near')}</text></g>`;
+ const lt=(x,t)=>`<text x="${x}" y="188.3" direction="ltr" text-anchor="start">${t}</text>`;
+ o+=`<g font-size="6.4" fill="#475569"><line x1="8" y1="186" x2="22" y2="186" stroke="#1e293b" stroke-width="2.4"/>${lt(25,L('قوية','Strong'))}<line x1="62" y1="186" x2="76" y2="186" stroke="#475569" stroke-width="1.2"/>${lt(79,L('متوسطة','Medium'))}<line x1="124" y1="186" x2="138" y2="186" stroke="#94a3b8" stroke-dasharray="3 2.4"/>${lt(141,L('ضعيفة','Weak'))}</g>`;
  svg.innerHTML=o;
  svg.querySelectorAll('.an-bub').forEach(g=>{g.onclick=()=>focusMassBlocks(g.dataset.ix.split(',').map(Number))});
 }
@@ -16849,7 +16777,7 @@ async function maStart(record){
  if(isPlan)view('iso');clearSel();anColorMap=null;anGhost=null;colorMode=o.colors;build();hG.visible=false;
  const blocks=state.blocks,staticIdx=[],allIdx=[];
  blocks.forEach((b,i)=>{if(b.hidden||!groups[i])return;(isProp(b)||b.mat==='context'||b.mat==='asphalt'?staticIdx:allIdx).push(i)});
- const zl=o.links?anGet('zones').links.filter(l=>groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
+ const zl=o.links?anGet('zones').links.filter(l=>l.strength!=='weak'&&groups[l.a]&&groups[l.b]).sort((a,b)=>(a.strength==='strong'?0:1)-(b.strength==='strong'?0:1)).slice(0,24):[];
  const meta=state.meta||{},title=meta.title||L('المركز التعليمي والتدريبي الطبي','Medical Educational & Training Center');
  const circ=o.circ?anGet('circ'):null;
  const tl=MC3D_ANIM.buildTimeline({steps:morph.steps,links:zl,allIdx,staticIdx,opts:o,titleAr:title,titleEn:title,hasCirc:!!(circ&&circ.flows.length)});
